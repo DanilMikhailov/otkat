@@ -2,7 +2,7 @@
 // ponytail: подписи у программы нет. Верим тому, кто может писать в папку, а для ссылки — сертификату сайта.
 // Если раздавать станут посторонним — подписывать файл своим ключом и проверять подпись здесь.
 
-use crate::{CONFIG, log, note, ring::SEC, video::now};
+use crate::{CONFIG, fail, log, note, ring::SEC, video::now};
 use std::{
     ffi::c_void,
     fs,
@@ -113,14 +113,14 @@ pub fn check(asked: bool) {
                 format!("Версия {} ждёт перезапуска.", dots(version))
             }
             Ok(Some((version, false))) => {
-                let hint = "Поставить: Другие настройки → Обновление.";
+                let hint = "Поставить: Настройки → Программа.";
                 note(&format!("Есть обновление {}", dots(version)), hint.into());
                 format!("Есть версия {}.", dots(version))
             }
             Err(e) => {
                 log(format!("Обновление: {e}"));
                 if asked {
-                    note("Обновиться не получилось", e.to_string());
+                    fail("Обновиться не получилось", e.to_string());
                 }
                 "Проверить не вышло, причина в otkat.log.".into()
             }

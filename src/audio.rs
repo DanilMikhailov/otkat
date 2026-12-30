@@ -3,7 +3,7 @@
 use crate::{
     AUDIO,
     config::Config,
-    current, game, idle, log, note,
+    current, fail, game, idle, log,
     ring::{RATE, SEC, sample_at},
     windows_build,
 };
@@ -109,7 +109,7 @@ pub unsafe fn record() -> Result<Infallible> {
                     Ok(source) => sources.push(source),
                     Err(e) if program => {
                         refused = Some(state.clone());
-                        note("Отдельно звук программы не пишется", format!("Записываю весь звук. {e}"));
+                        fail("Отдельно звук программы не пишется", format!("Записываю весь звук. {e}"));
                     }
                     Err(e) => log(format!("Звук, {id}: {e}")),
                 }

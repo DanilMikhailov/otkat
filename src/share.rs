@@ -1,7 +1,7 @@
 //! Уменьшенная копия ролика, которую примет чат. Сжимает сама Windows, а здесь выбирается, насколько.
 
 use crate::words::tr;
-use crate::{CONFIG, beep, clip::Saved, clock, files, log, note, video::at};
+use crate::{CONFIG, beep, clip::Saved, clock, fail, files, log, note, video::at};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -61,7 +61,7 @@ pub unsafe fn from_clipboard(window: HWND) -> Option<String> {
 pub fn shrink(clips: Vec<Saved>, copy: bool) {
     if clips.is_empty() {
         beep(false);
-        return note("Сжимать пока нечего", "Сначала сохраните повтор или запись.".into());
+        return fail("Сжимать пока нечего", "Сначала сохраните повтор или запись.".into());
     }
     if SHRINKING.swap(true, Relaxed) {
         return;
@@ -85,7 +85,7 @@ pub fn shrink(clips: Vec<Saved>, copy: bool) {
         };
         let names = done.iter().map(name).collect::<Vec<_>>().join("\n");
         match trouble {
-            Some(e) => note("Ролик не сжался", format!("{e}\n{names}")),
+            Some(e) => fail("Ролик не сжался", format!("{e}\n{names}")),
             None if copy => note("Готово, вставьте в чат: Ctrl+V", names),
             None => note("Повтор сохранён и сжат", names),
         }
