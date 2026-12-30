@@ -4,10 +4,13 @@
 use crate::words::tr;
 use crate::{
     CONFIG, RECORDING, SAVING, TRACKS, beep,
+    chime::{self, Tune},
     clip::{Clip, Saved},
-    clips, folder, game, idle, note,
+    clips, clock, fail, folder, game, idle,
     ring::{Format, Packet, SEC},
-    share, status,
+    settings::megabytes,
+    share, status, tell,
+    toast::Kind,
     video::{Track, now},
 };
 use std::{
@@ -24,7 +27,7 @@ use windows::{
     Win32::{
         Foundation::E_FAIL,
         Storage::FileSystem::GetDiskFreeSpaceExW,
-        System::{Com::*, Diagnostics::Debug::Beep, SystemInformation::GetLocalTime},
+        System::{Com::*, SystemInformation::GetLocalTime},
     },
     core::{Error, HSTRING, Result},
 };
@@ -67,7 +70,7 @@ pub fn mark() {
         return refuse("Метка не поставлена");
     }
     MARKS.lock().unwrap().push(now());
-    let _ = unsafe { Beep(1300, 60) };
+    chime::play(Tune::Mark);
 }
 
 /// Метки между двумя моментами, в секундах от первого.
@@ -91,6 +94,7 @@ pub fn save(last: i64) {
         return refuse("Сохранять пока нечего");
     }
     SAVING.store(true, Relaxed);
+    tell(Kind::Busy, "Сохраняю повтор…", String::new(), None);
     let folder = folder();
     spawn(move || {
         let (mut done, mut trouble) = (vec![], None);
@@ -131,8 +135,8 @@ unsafe fn write(
     }
 }
 
-/// Начинает обычную запись или заканчивает её. `aloud` — подать сигнал о начале: в игре кнопки не видно.
-pub fn record(aloud: bool) {
+/// Начинает обычную запись или заканчивает её.
+pub fn record() {
     if RECORDING.swap(0, Relaxed) != 0 {
         return; // поток записи увидит это сам и закроет файлы
     }
@@ -141,11 +145,14 @@ pub fn record(aloud: bool) {
     if TRACKS.lock().unwrap().iter().all(broken) {
         return refuse("Запись не началась");
     }
-    let mut began = now();
-    if aloud {
-        let _ = unsafe { Beep(880, 80) };
-        began = now() + SEC / 10; // пусть сигнал отзвучит, чтобы не попасть в файл
-    }
+    chime::play(Tune::Start);
+    let hint = match CONFIG.lock().unwrap().record.as_str() {
+        "" => String::new(),
+        key => format!("{key} — остановить"),
+    };
+    tell(Kind::Record, "Идёт запись", hint, None);
+    let quiet = if chime::VOLUME.load(Relaxed) > 0 { chime::START * 1.15 } else { 0.0 };
+    let began = now() + (quiet * SEC as f32) as i64; // пусть сигнал отзвучит, чтобы не попасть в файл
     FOLLOWING.store(true, Relaxed);
     RECORDING.store(began, Relaxed);
     let folder = folder();
@@ -169,7 +176,11 @@ fn refuse(title: &str) {
         Err(why) if why.is_empty() => "Съёмка экрана ещё запускается.".into(),
         Err(why) => format!("Экран не снимается. {why}"),
     };
-    note(title, why);
+    fail(title, why);
+}
+
+fn size_of_file(path: &Path) -> String {
+    megabytes(fs::metadata(path).map_or(0, |m| m.len()))
 }
 
 /// Звук — единственный сигнал, который заметен в полноэкранной игре.
@@ -178,9 +189,15 @@ fn report([whole, partly, nothing]: [&str; 3], done: &[Saved], trouble: Option<E
     let names: Vec<_> = done.iter().map(|s| s.path.file_name().unwrap_or_default().to_string_lossy()).collect();
     let names = names.join("\n");
     match trouble {
-        None => note(whole, names),
-        Some(e) if names.is_empty() => note(nothing, e.to_string()),
-        Some(e) => note(partly, format!("{e}\n{names}")),
+        None => {
+            let about = match done {
+                [one] => format!("{names}\n{}, {}", clock(one.seconds as i64), size_of_file(&one.path)),
+                _ => names,
+            };
+            tell(Kind::Done, whole, about, done.last().map(|saved| saved.path.clone()));
+        }
+        Some(e) if names.is_empty() => fail(nothing, e.to_string()),
+        Some(e) => fail(partly, format!("{e}\n{names}")),
     }
     if !done.is_empty() {
         *LAST.lock().unwrap() = done.into();

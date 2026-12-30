@@ -7,6 +7,7 @@ mod amd;
 mod audio;
 mod autostart;
 mod canvas;
+mod chime;
 mod clip;
 mod clips;
 mod codec;
@@ -15,6 +16,8 @@ mod cut;
 mod files;
 mod frames;
 mod game;
+mod icon;
+mod install;
 mod intel;
 mod lhm;
 mod monitor;
@@ -24,6 +27,7 @@ mod ring;
 mod sensors;
 mod settings;
 mod share;
+mod toast;
 mod update;
 mod video;
 mod view;
@@ -32,7 +36,7 @@ mod words;
 use config::Config;
 use panel::Panel;
 use ring::SEC;
-use settings::{Action, Kind, Page};
+use settings::{Action, Kind, Page, Row};
 use std::{
     fs,
     mem::size_of,
@@ -54,7 +58,6 @@ use windows::{
         Media::MediaFoundation::{MF_VERSION, MFSTARTUP_FULL, MFStartup},
         System::{
             Com::*,
-            Diagnostics::Debug::MessageBeep,
             SystemInformation::{GetLocalTime, OSVERSIONINFOW},
             Threading::*,
         },
@@ -91,6 +94,16 @@ fn main() {
     {
         std::process::exit(unsafe { frames::allow(user) }.0 as i32); // нас попросила обычная копия, см. frames::ask
     }
+    if words.iter().any(|word| word == install::REMOVE) {
+        let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+        words::choose(load().language);
+        let text = match install::remove() {
+            Ok(()) => "«Откат» убран из меню «Пуск», автозапуска и списка программ. Чтобы удалить его совсем, выйдите из программы и сотрите её файл: папка с ним сейчас откроется.".into(),
+            Err(e) => e.to_string(),
+        };
+        unsafe { MessageBoxW(None, &HSTRING::from(tr(&text)), &HSTRING::from(tr("Откат")), MB_ICONINFORMATION) };
+        return;
+    }
     if let Err(e) = unsafe { run() } {
         unsafe {
             MessageBoxW(None, &HSTRING::from(tr(&e.to_string())), &HSTRING::from(tr("Откат")), MB_ICONERROR)
@@ -113,14 +126,15 @@ unsafe fn run() -> Result<()> {
     update::clean();
     let mut cfg = CONFIG.lock().unwrap().clone();
     let old = fs::read_to_string(ini());
-    if !old.as_ref().is_ok_and(|text| text.contains("\nlanguage")) {
-        if old.is_ok() {
+    if !old.as_ref().is_ok_and(|text| text.contains("\nchime")) {
+        if old.is_ok_and(|text| !text.contains("\nlanguage")) {
             cfg.language = 1; // прежние версии были только русскими: у их хозяев язык не меняем
             CONFIG.lock().unwrap().language = 1;
-            words::choose(1);
         }
         let _ = fs::write(ini(), cfg.to_string()); // файла нет или он от прежней версии, без новых строк
     }
+    dress(&cfg);
+    install::refresh();
     let problem = register(&cfg);
     if problem.is_some() || !std::env::args().any(|word| word == autostart::QUIET) {
         let hint = problem.unwrap_or_else(|| {
@@ -137,7 +151,7 @@ unsafe fn run() -> Result<()> {
     thread::spawn(|| {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         let Err(e) = audio::record();
-        note("Звука в записи не будет", e.to_string());
+        fail("Звука в записи не будет", e.to_string());
     });
 
     // Невидимое окно нужно только как адрес для значка.
@@ -233,7 +247,7 @@ impl App {
         }
         match (msg.message, msg.lParam.0 as u32) {
             (WM_HOTKEY, _) => match msg.wParam.0 {
-                2 => files::record(true),
+                2 => files::record(),
                 3 => self.act(Action::Short),
                 4 => self.toggle(),
                 5 => {
@@ -267,7 +281,7 @@ impl App {
                 let seconds = CONFIG.lock().unwrap().short; // отдельной строкой: внутри save настройки понадобятся снова
                 files::save(seconds as i64 * SEC);
             }
-            Action::Record => files::record(false),
+            Action::Record => files::record(),
             Action::Shrink => {
                 let clips = files::LAST.lock().unwrap().clone();
                 share::shrink(clips, true);
@@ -281,7 +295,7 @@ impl App {
             }
             Action::UpdateLink => match unsafe { share::from_clipboard(self.window) } {
                 Some(text) if update::fits(&text) => store(|c| c.update = text.trim().into()),
-                _ => note("В буфере нет подходящей ссылки", "Скопируйте https-ссылку на otkat.exe.".into()),
+                _ => fail("В буфере нет подходящей ссылки", "Скопируйте https-ссылку на otkat.exe.".into()),
             },
             Action::Update => update::check(true),
             Action::Mark => files::mark(),
@@ -294,19 +308,40 @@ impl App {
             }
             Action::Compare(i) => monitor::compare(i),
             Action::Restart => self.quit(true),
+            Action::Install(on) => {
+                if let Err(e) = install::set(on) {
+                    fail("Меню «Пуск» не изменилось", e.to_string());
+                }
+            }
+            Action::Try => {
+                beep(true);
+                let last = files::LAST.lock().unwrap().last().map(|saved| saved.path.clone());
+                let last = last.or_else(clips::newest);
+                tell(toast::Kind::Done, "Повтор сохранён", "Так выглядит уведомление.".into(), last);
+            }
+            // Из меню значка спрашиваем так же, как из панели.
+            Action::Exit if CONFIG.lock().unwrap().ask_exit => unsafe { self.open(Page::Quit, true) },
+            Action::Leave => self.quit(false),
             Action::Autostart(on) => {
                 if let Err(e) = autostart::set(on) {
-                    note("Автозапуск не изменился", e.to_string());
+                    fail("Автозапуск не изменился", e.to_string());
                 }
             }
             Action::Measure => monitor::measure(),
             Action::Allow => frames::ask(),
             Action::Limit(fps) => {
                 if !sensors::set_limit(fps) {
-                    note("Ограничение не изменилось", "Драйвер видеокарты его не принял.".into());
+                    fail("Ограничение не изменилось", "Драйвер видеокарты его не принял.".into());
                 }
             }
-            Action::Open(page) => unsafe { self.open(page, true) },
+            Action::Open(page) => match &mut self.panel {
+                Some(panel) => panel.open_page(page),
+                None => unsafe { self.open(page, true) },
+            },
+            Action::Section(i) => {
+                settings::OPEN.store(i, Relaxed);
+                unsafe { self.open(Page::More, true) }
+            }
             Action::Apply(cfg) => self.change(*cfg),
             Action::Close => self.close(),
             Action::Exit => self.quit(false),
@@ -326,7 +361,7 @@ impl App {
         self.panel = None; // прежняя, закрываясь, погасила бы экран под новой
         match Panel::open(page, front) {
             Ok(panel) => self.panel = Some(panel),
-            Err(e) => note("Панель не открылась", format!("Настройки есть в меню по правой кнопке. {e}")),
+            Err(e) => fail("Панель не открылась", format!("Настройки есть в меню по правой кнопке. {e}")),
         }
     }
 
@@ -390,7 +425,7 @@ impl App {
                     self.patience -= 1;
                 } else if self.patience == 1 && !why.is_empty() {
                     self.patience = 0;
-                    note("Экран не снимается", why);
+                    fail("Экран не снимается", why);
                 }
             }
         }
@@ -453,7 +488,7 @@ impl App {
 
     fn change(&mut self, cfg: Config) {
         if let Err(e) = fs::write(ini(), cfg.to_string()) {
-            note("Настройки не сохранились", e.to_string());
+            fail("Настройки не сохранились", e.to_string());
         }
         self.ini_time = modified();
         self.apply(cfg);
@@ -461,7 +496,7 @@ impl App {
 
     fn apply(&mut self, cfg: Config) {
         let old = std::mem::replace(&mut *CONFIG.lock().unwrap(), cfg.clone());
-        words::choose(cfg.language);
+        dress(&cfg);
         resize(&cfg);
         arrange();
         monitor::wake();
@@ -477,7 +512,7 @@ impl App {
         if keys(&old) != keys(&cfg)
             && let Some(problem) = register(&cfg)
         {
-            note("Клавиша не работает", problem);
+            fail("Клавиша не работает", problem);
         }
     }
 
@@ -523,15 +558,24 @@ unsafe fn item(menu: HMENU, on: bool, text: &str, action: Action, actions: &mut 
 
 /// Страница настроек в виде меню.
 unsafe fn fill(menu: HMENU, page: Page, c: &Config, actions: &mut Vec<Action>) -> Result<()> {
+    // В меню разделы — это подменю, раскрывать их не нужно.
+    let rows = if page == Page::More { settings::sections(c) } else { settings::rows(page, c) };
+    fill_rows(menu, rows, c, actions)
+}
+
+unsafe fn fill_rows(menu: HMENU, rows: Vec<Row>, c: &Config, actions: &mut Vec<Action>) -> Result<()> {
     let list = |menu, title: &str, rows: &mut dyn FnMut(HMENU) -> Result<()>| {
         let sub = CreatePopupMenu()?;
         rows(sub)?;
         AppendMenuW(menu, MF_POPUP, sub.0 as usize, &HSTRING::from(tr(title)))
     };
-    for row in settings::rows(page, c) {
+    for row in rows {
         match row.kind {
             Kind::Clip(..) | Kind::Picture(..) | Kind::Range | Kind::Step(..) | Kind::Input(_) | Kind::Chart(_) => {}
-            Kind::Note | Kind::Level(_) => {}
+            Kind::Note | Kind::Level(_) | Kind::Slide(..) => {}
+            Kind::Section(i, _) => {
+                list(menu, &row.text, &mut |sub| fill_rows(sub, settings::section(i, c), c, actions))?
+            }
             Kind::Value(value) => {
                 AppendMenuW(menu, MF_GRAYED, 0, &HSTRING::from(tr(&format!("{}\t{value}", row.text))))?
             }
@@ -547,7 +591,7 @@ unsafe fn fill(menu: HMENU, page: Page, c: &Config, actions: &mut Vec<Action>) -
             Kind::Open(page, _) => list(menu, &row.text, &mut |sub| fill(sub, page, c, actions))?,
             Kind::Key(key) => {
                 let text = format!("{}…\t{}", tr(&row.text), key(&mut c.clone()));
-                item(menu, false, &text, Action::Open(Page::Keys), actions)?;
+                item(menu, false, &text, Action::Section(settings::KEYS), actions)?;
             }
         }
     }
@@ -562,7 +606,7 @@ fn store(edit: impl FnOnce(&mut Config)) {
         cfg.to_string()
     };
     if let Err(e) = fs::write(ini(), text) {
-        note("Настройки не сохранились", e.to_string());
+        fail("Настройки не сохранились", e.to_string());
     }
 }
 
@@ -588,7 +632,7 @@ fn pick_folder(owner: HWND, put: fn(&mut Config, String)) {
         match answer {
             Ok(folder) => store(|cfg| put(cfg, folder)),
             Err(e) if e.code() == ERROR_CANCELLED.to_hresult() => {}
-            Err(e) => note("Окно выбора папки не открылось", format!("Папку можно вписать в otkat.ini. {e}")),
+            Err(e) => fail("Окно выбора папки не открылось", format!("Папку можно вписать в otkat.ini. {e}")),
         }
         PICKING.store(false, Relaxed);
     });
@@ -609,8 +653,33 @@ fn idle() -> bool {
 }
 
 fn note(title: &str, text: String) {
-    log(format!("{title}. {text}"));
-    *NOTE.lock().unwrap() = Some((title.into(), text));
+    tell(toast::Kind::Info, title, text, None);
+}
+
+/// То же о неудаче.
+fn fail(title: &str, text: String) {
+    tell(toast::Kind::Bad, title, text, None);
+}
+
+/// Показывает уведомление тем способом, который выбран, и пишет его в журнал. `file` — ролик, о котором речь.
+fn tell(kind: toast::Kind, title: &str, text: String, file: Option<PathBuf>) {
+    if kind != toast::Kind::Busy {
+        log(format!("{title}. {text}"));
+    }
+    match toast::MODE.load(Relaxed) {
+        1 => toast::show(kind, title, text, file),
+        2 if !matches!(kind, toast::Kind::Busy | toast::Kind::Record) => {
+            *NOTE.lock().unwrap() = Some((title.into(), text))
+        }
+        _ => {}
+    }
+}
+
+/// Раздаёт настройки тем, кому заглядывать в них некогда или нельзя.
+fn dress(cfg: &Config) {
+    words::choose(cfg.language);
+    toast::MODE.store(cfg.notices, Relaxed);
+    chime::VOLUME.store(cfg.chime, Relaxed);
 }
 
 /// Пишет в otkat.log рядом с программой: по нему видно, что пошло не так на чужом компьютере.
@@ -747,7 +816,7 @@ fn register(cfg: &Config) -> Option<String> {
             continue;
         };
         if unsafe { RegisterHotKey(None, id, HOT_KEY_MODIFIERS(mods) | MOD_NOREPEAT, key) }.is_err() {
-            problems.push(format!("{text} уже занята. Выберите другую: Другие настройки → Клавиши."));
+            problems.push(format!("{text} уже занята. Выберите другую: Настройки → Клавиши."));
         }
     }
     (!problems.is_empty()).then(|| problems.join("\n"))
@@ -761,7 +830,7 @@ fn silence(cfg: &Config) {
 }
 
 fn beep(good: bool) {
-    let _ = unsafe { MessageBeep(if good { MB_OK } else { MB_ICONERROR }) };
+    chime::play(if good { chime::Tune::Done } else { chime::Tune::Bad });
 }
 
 fn folder() -> PathBuf {
