@@ -17,7 +17,7 @@
 Компьютер|Computer|Computer|Ordenador|Ordinateur|电脑
 Всё вместе|Everything|Alles zusammen|Todo junto|Tout ensemble|全部混合
 Видео|Video|Video|Vídeo|Vidéo|视频
-Другие настройки|More settings|Mehr Optionen|Más ajustes|Plus d’options|更多设置
+Настройки|Settings|Einstellungen|Ajustes|Réglages|设置
 Панель|Panel|Panel|Panel|Panneau|面板
 Мониторинг|Overlay|Overlay|Monitor|Moniteur|性能监控
 Что показывать|What to show|Anzeigen|Qué mostrar|Afficher|显示内容
@@ -55,18 +55,14 @@
 Запускать вместе с Windows|Start with Windows|Mit Windows starten|Iniciar con Windows|Lancer avec Windows|随 Windows 启动
 Короткий повтор|Short replay|Kurzes Replay|Repetición corta|Replay court|短回放
 Высота видео|Video height|Videohöhe|Altura de vídeo|Hauteur vidéo|视频高度
-закреплена|pinned|angeheftet|fijado|épinglé|已固定
 включён|on|an|activado|activé|开启
 выключен|off|aus|desactivado|désactivé|关闭
 съёмка только в игре|only in games|nur im Spiel|solo en juegos|en jeu seulement|仅游戏中录制
 съёмка всегда|always recording|immer aktiv|siempre|toujours actif|始终录制
 до {} МБ|up to {} MB|bis {} MB|hasta {} MB|jusqu’à {} Mo|不超过 {} MB
-готово|ready|bereit|listo|prêt|已就绪
 жидкое|liquid|flüssig|líquido|liquide|液态
 матовое|matte|matt|mate|mat|磨砂
 Закрепить на экране|Pin to screen|Anheften|Fijar en pantalla|Épingler à l’écran|固定在屏幕上
-Не закроется, когда вы вернётесь в игру.|Stays open when you return to the game.|Bleibt offen, wenn Sie weiterspielen.|No se cierra al volver al juego.|Reste ouvert quand vous revenez au jeu.|返回游戏时不会关闭。
-Открыть и закрыть|Open and close|Öffnen/schließen|Abrir y cerrar|Ouvrir, fermer|打开和关闭
 Стекло|Glass|Glas|Cristal|Verre|玻璃
 Размер|Size|Größe|Tamaño|Taille|大小
 Двигайте панель мышью за пустое место,|Drag the panel by any empty spot,|Ziehen Sie das Panel an einer freien Stelle,|Arrastra el panel desde un hueco vacío;|Déplacez le panneau par une zone vide,|用鼠标拖动面板的空白处即可移动，
@@ -75,7 +71,6 @@
 {}: нет датчика|{}: no sensor|{}: kein Sensor|{}: sin sensor|{} : pas de capteur|{}：无传感器
 Эта версия|This version|Diese Version|Esta versión|Cette version|当前版本
 Перезапустить сейчас|Restart now|Jetzt neu starten|Reiniciar ahora|Redémarrer maintenant|立即重启
-Откуда брать|Source|Quelle|Origen|Source|来源
 Одно место на все ваши компьютеры: общая|One place for all your computers: a shared|Ein Ort für alle Ihre Computer: Ordner oder|Un sitio para todos tus equipos: una carpeta|Un seul endroit pour tous vos PC : dossier|所有电脑共用一个位置：
 папка или ссылка, где лежит otkat.exe.|folder or a link to otkat.exe.|Link, unter dem otkat.exe liegt.|compartida o un enlace a otkat.exe.|partagé ou lien vers otkat.exe.|存放 otkat.exe 的共享文件夹或链接。
 Обновляться с GitHub|Update from GitHub|Updates von GitHub|Actualizar desde GitHub|Mises à jour GitHub|从 GitHub 更新
@@ -118,7 +113,6 @@ HEVC и AV1 чётче при том же размере файла,|HEVC and AV
 останутся.|will stay.|bleiben erhalten.|hayas renombrado se conservan.|sont conservés.|会保留。
 Название игры в имени файла|Game name in the file name|Spielname im Dateinamen|Nombre del juego en archivo|Nom du jeu dans le fichier|文件名包含游戏名
 Своя папка для каждой игры|A folder for each game|Ein Ordner pro Spiel|Una carpeta por juego|Un dossier par jeu|每个游戏单独文件夹
-Куда сохранять|Save to|Speichern unter|Guardar en|Enregistrer dans|保存位置
 Выбрать другую папку|Choose another folder|Anderen Ordner wählen|Elegir otra carpeta|Choisir un autre dossier|选择其他文件夹
 Вернуть папку «Откаты»|Use the default folder|Standardordner verwenden|Usar la carpeta habitual|Dossier par défaut|恢复默认文件夹
 Открыть папку|Open the folder|Ordner öffnen|Abrir la carpeta|Ouvrir le dossier|打开文件夹
@@ -126,12 +120,9 @@ HEVC и AV1 чётче при том же размере файла,|HEVC and AV
 Discord без подписки принимает до 20 МБ.|Discord takes up to 20 MB without a subscription.|Discord ohne Abo nimmt bis zu 20 MB an.|Discord sin suscripción admite hasta 20 MB.|Discord sans abonnement accepte 20 Mo.|未订阅的 Discord 最多接受 20 MB。
 Сразу сжимать каждый повтор|Shrink every replay|Jedes Replay verkleinern|Reducir cada repetición|Réduire chaque replay|自动压缩每个回放
 Полный ролик тоже остаётся.|The full clip is kept too.|Der volle Clip bleibt erhalten.|El clip completo también se conserva.|Le clip complet est conservé aussi.|完整视频也会保留。
-Сжать последний ролик|Shrink the last clip|Letzten Clip verkleinern|Reducir el último clip|Réduire le dernier clip|压缩最近的视频
-Потом его можно вставить в чат: Ctrl+V.|Then paste it into a chat with Ctrl+V.|Danach im Chat einfügen: Strg+V.|Después pégalo en un chat: Ctrl+V.|Collez-le ensuite dans un chat : Ctrl+V.|然后可在聊天中粘贴：Ctrl+V。
 молчать|never|nie|nunca|jamais|从不
 от {}°|from {}°|ab {}°|desde {}°|dès {}°|{}° 起
 Показывать поверх игры|Show over the game|Über dem Spiel zeigen|Mostrar sobre el juego|Afficher sur le jeu|在游戏上显示
-Клавиша|Hotkey|Taste|Tecla|Raccourci|快捷键
 {} из {}|{} of {}|{} von {}|{} de {}|{} sur {}|{} / {}
 О перегреве|Heat warning|Hitzewarnung|Aviso de calor|Alerte chaleur|过热提醒
 Предупредит в игре, если видеокарта горячее.|Warns you in a game if the card gets hotter.|Warnt im Spiel, wenn die Karte heißer wird.|Avisa en el juego si la gráfica se calienta.|Prévient en jeu si la carte dépasse ce seuil.|游戏中显卡超过此温度时提醒。
@@ -144,7 +135,6 @@ FPS пока приблизительный: это кадры экрана.|FPS
 нет|none|keine|no|aucun|无
 свой|custom|eigene|propio|perso|自定义
 своё|custom|eigener|propio|perso|自定义
-Вид|Look|Aussehen|Aspecto|Apparence|外观
 Показатели|Layout|Anordnung|Disposición|Disposition|排列
 Пока открыта эта страница, его можно|While this page is open, you can|Solange diese Seite offen ist, lässt es|Mientras esta página esté abierta,|Tant que cette page est ouverte,|打开此页面时，
 перетащить мышью.|drag it with the mouse.|sich mit der Maus verschieben.|puedes arrastrarlo con el ratón.|il se déplace à la souris.|可用鼠标拖动。
@@ -159,7 +149,6 @@ FPS пока приблизительный: это кадры экрана.|FPS
 Его держит драйвер, даже без этой программы.|The driver keeps it, even without this program.|Der Treiber hält es, auch ohne Otkat.|Lo aplica el controlador, incluso sin Otkat.|Géré par le pilote, même sans Otkat.|由驱动执行，即使不运行本程序。
 У Radeon он действует в полноэкранном режиме.|On Radeon it works in exclusive fullscreen.|Bei Radeon wirkt es nur im Vollbildmodus.|En Radeon funciona a pantalla completa.|Sur Radeon, en plein écran uniquement.|Radeon 显卡仅在全屏模式下生效。
 Замер|Benchmark run|Messung|Prueba|Mesure|测试
-Начать и закончить|Start and stop|Start und Stopp|Empezar y parar|Début et fin|开始和结束
 Средний FPS и худшие кадры запишет в файл|Saves average FPS and worst frames to a file|Speichert FPS und schlechteste Frames in|Guarda los FPS medios y los peores en|Enregistre les FPS moyens et les pires dans|将平均帧率和最差帧写入视频旁的
 Замеры.csv рядом с роликами.|next to your clips: Benchmarks.csv.|Messungen.csv neben den Clips.|Mediciones.csv junto a los clips.|Mesures.csv à côté des clips.|测试.csv 文件。
 сравнить|compare|vergleichen|comparar|comparer|对比
@@ -317,7 +306,7 @@ Windows не удалила файл, код {}. Возможно, он откр
 {} с|{} s|{} s|{} s|{} s|{} 秒
 Экран {}: {}|Screen {}: {}|Bildschirm {}: {}|Pantalla {}: {}|Écran {} : {}|屏幕 {}：{}
 Не понимаю клавишу «{}». Исправьте {} в otkat.ini.|Unknown key “{}”. Fix {} in otkat.ini.|Unbekannte Taste „{}“. Korrigieren Sie {} in otkat.ini.|Tecla desconocida «{}». Corrige {} en otkat.ini.|Touche inconnue « {} ». Corrigez {} dans otkat.ini.|无法识别按键“{}”。请修改 otkat.ini 中的 {}。
-{} уже занята. Выберите другую: Другие настройки → Клавиши.|{} is already taken. Choose another: More settings → Hotkeys.|{} ist schon belegt. Andere wählen: Mehr Optionen → Tasten.|{} ya está en uso. Elige otra: Más ajustes → Teclas.|{} est déjà pris. Changez-le : Plus d’options → Raccourcis.|{} 已被占用。请另选：更多设置 → 快捷键。
+{} уже занята. Выберите другую: Настройки → Клавиши.|{} is already taken. Choose another: Settings → Hotkeys.|{} ist schon belegt. Andere wählen: Einstellungen → Tasten.|{} ya está en uso. Elige otra: Ajustes → Teclas.|{} est déjà pris. Changez-le : Réglages → Raccourcis.|{} 已被占用。请另选：设置 → 快捷键。
 Кадры|Frames|Bilder|Fotogramas|Images|帧
 Средний FPS за минуту|Average FPS over a minute|FPS im Schnitt, 1 Minute|FPS medios por minuto|FPS moyens sur 1 minute|一分钟平均帧率
 1 % худших кадров|1% low|1 % Low|1 % bajo|1 % bas|1% 低帧
@@ -365,7 +354,7 @@ Windows не удалила файл, код {}. Возможно, он откр
 Начать замер FPS|Start an FPS run|FPS-Messung starten|Empezar prueba de FPS|Lancer une mesure FPS|开始帧率测试
 Замер не начался|The run didn’t start|Messung nicht gestartet|La prueba no empezó|La mesure n’a pas démarré|测试未开始
 Нажмите клавишу замера, когда игра впереди.|Press the hotkey while the game is in front.|Drücken Sie die Taste, wenn das Spiel im Vordergrund ist.|Pulsa la tecla con el juego en primer plano.|Appuyez sur le raccourci quand le jeu est au premier plan.|请在游戏处于前台时按快捷键。
-Сначала разрешите точный FPS: Другие настройки → Мониторинг.|Allow exact FPS first: More settings → Overlay.|Erlauben Sie zuerst genaue FPS: Mehr Optionen → Overlay.|Primero permite los FPS exactos: Más ajustes → Monitor.|Autorisez d’abord les FPS exacts : Plus d’options → Moniteur.|请先允许精确帧率：更多设置 → 性能监控。
+Сначала разрешите точный FPS: Настройки → Мониторинг.|Allow exact FPS first: Settings → Overlay.|Erlauben Sie zuerst genaue FPS: Einstellungen → Overlay.|Primero permite los FPS exactos: Ajustes → Monitor.|Autorisez d’abord les FPS exacts : Réglages → Moniteur.|请先允许精确帧率：设置 → 性能监控。
 Замер не удался|The run failed|Messung fehlgeschlagen|La prueba falló|La mesure a échoué|测试失败
 {}: не видно ни одного кадра.|{}: no frames seen.|{}: keine Bilder erkannt.|{}: no se ve ningún fotograma.|{} : aucune image détectée.|{}：未检测到任何帧。
 Средний FPS {}, 1 % — {}, 0,1 % — {}|Average FPS {}, 1% low {}, 0.1% low {}|FPS im Schnitt {}, 1 % Low {}, 0,1 % Low {}|FPS medios {}, 1 % bajo {}, 0,1 % bajo {}|FPS moyens {}, 1 % bas {}, 0,1 % bas {}|平均帧率 {}，1% 低帧 {}，0.1% 低帧 {}
@@ -417,7 +406,7 @@ Windows не берётся за этот ролик, причина {}.|Windows
 Обновление {} готово|Update {} is ready|Update {} ist bereit|Actualización {} lista|Mise à jour {} prête|更新 {} 已就绪
 Заработает при следующем запуске «Отката».|It takes effect the next time Otkat starts.|Wirkt ab dem nächsten Start von Otkat.|Se aplicará la próxima vez que abras Otkat.|Active au prochain lancement d’Otkat.|下次启动 Otkat 时生效。
 Версия {} ждёт перезапуска.|Version {} is waiting for a restart.|Version {} wartet auf einen Neustart.|La versión {} espera un reinicio.|La version {} attend un redémarrage.|版本 {} 等待重启。
-Поставить: Другие настройки → Обновление.|To install: More settings → Updates.|Installieren: Mehr Optionen → Updates.|Para instalar: Más ajustes → Actualización.|Installer : Plus d’options → Mises à jour.|安装：更多设置 → 更新。
+Поставить: Настройки → Программа.|To install: Settings → Program.|Installieren: Einstellungen → Programm.|Para instalar: Ajustes → Programa.|Installer : Réglages → Programme.|安装：设置 → 程序。
 Есть обновление {}|Update {} is available|Update {} verfügbar|Actualización {} disponible|Mise à jour {} disponible|有可用更新 {}
 Есть версия {}.|Version {} is available.|Version {} ist verfügbar.|La versión {} está disponible.|La version {} est disponible.|版本 {} 可用。
 Обновиться не получилось|Update failed|Update fehlgeschlagen|No se pudo actualizar|Échec de la mise à jour|更新失败
@@ -444,3 +433,33 @@ Windows не берётся за этот ролик, причина {}.|Windows
 Ни один кодер не дал видео. Подробности — в otkat.log рядом с программой.|No encoder produced video. See otkat.log next to the program for details.|Kein Encoder lieferte Video. Details stehen in otkat.log neben dem Programm.|Ningún codificador dio vídeo. Los detalles están en otkat.log, junto al programa.|Aucun encodeur n’a produit de vidéo. Détails dans otkat.log, à côté du programme.|没有编码器能输出视频。详情见程序旁的 otkat.log。
 пусто|empty|leer|vacío|vide|空
 Текстура|Texture|Textur|Textura|Texture|纹理
+Вид мониторинга|Overlay look|Overlay-Aussehen|Aspecto del monitor|Apparence du moniteur|监控外观
+Запись|Recording|Aufnahme|Grabación|Enregistrement|录制
+Звук и микрофон|Sound and mic|Ton und Mikrofon|Sonido y micrófono|Son et micro|声音和麦克风
+Уведомления|Notifications|Mitteilungen|Notificaciones|Notifications|通知
+Программа|Program|Programm|Programa|Programme|程序
+без микрофона|no microphone|ohne Mikrofon|sin micrófono|sans micro|无麦克风
+с микрофоном|with microphone|mit Mikrofon|con micrófono|avec micro|含麦克风
+есть обновление|update ready|Update bereit|hay actualización|mise à jour prête|有更新
+выключены|off|aus|desactivadas|désactivées|关闭
+свои|Otkat’s own|eigene|propias|propres à Otkat|Otkat 自带
+Показывать|Show|Anzeigen|Mostrar|Afficher|显示方式
+Свои видны поверх игры, но не в роликах.|Otkat’s own show over games, never in clips.|Eigene erscheinen im Spiel, nie in Clips.|Las propias se ven en el juego, no en clips.|Visibles en jeu, jamais dans les clips.|自带通知显示在游戏上方，但不会录入视频。
+Громкость звуков|Sound volume|Lautstärke der Töne|Volumen de avisos|Volume des sons|提示音音量
+Проверить|Try it|Ausprobieren|Probar|Essayer|试一试
+Так выглядит уведомление.|This is what a notification looks like.|So sieht eine Mitteilung aus.|Así se ve una notificación.|Voici à quoi ressemble une notification.|通知就是这个样子。
+Сохраняю повтор…|Saving the replay…|Replay wird gespeichert…|Guardando la repetición…|Enregistrement du replay…|正在保存回放…
+{} — остановить|{} to stop|{} zum Stoppen|{} para detener|{} pour arrêter|{} 停止
+Идёт запись. Она остановится и сохранится.|Recording will stop and be saved.|Die Aufnahme wird beendet und gespeichert.|La grabación se detendrá y se guardará.|L’enregistrement sera arrêté et sauvegardé.|正在录制，退出时会停止并保存。
+Последние {} пропадут, если их|The last {} will be lost unless you|Die letzten {} gehen verloren, wenn Sie|Los últimos {} se perderán si no|Les dernières {} seront perdues si vous|最近 {} 如未保存将会丢失，
+не сохранить, а клавиши перестанут работать.|save them, and the hotkeys will stop working.|sie nicht speichern. Tasten reagieren nicht mehr.|los guardas, y las teclas dejarán de funcionar.|ne les gardez pas. Les raccourcis s’arrêtent.|快捷键也会停止工作。
+Выйти из «Отката»|Exit Otkat|Otkat beenden|Salir de Otkat|Quitter Otkat|退出 Otkat
+Остаться|Stay|Bleiben|Quedarse|Rester|留下
+Больше не спрашивать|Don’t ask again|Nicht mehr fragen|No volver a preguntar|Ne plus demander|不再询问
+Спрашивать перед выходом|Ask before exiting|Vor dem Beenden fragen|Preguntar antes de salir|Demander avant de quitter|退出前询问
+В меню «Пуск» и списке программ|In Start and installed apps|Im Startmenü und bei den Apps|En Inicio y aplicaciones|Dans Démarrer et applis|加入“开始”菜单和应用列表
+Найдётся поиском Windows, а удалить можно|Windows Search will find it, and you can|Die Windows-Suche findet es, entfernen|Windows lo encontrará al buscar, y podrás|Trouvable par la recherche Windows et|可通过 Windows 搜索找到，
+в «Установленных приложениях».|uninstall it in Installed apps.|lässt es sich unter „Installierte Apps“.|quitarlo en «Aplicaciones instaladas».|supprimable dans « Applis installées ».|并可在“已安装的应用”中卸载。
+Мгновенные повторы и запись экрана|Instant replay and screen recording|Sofort-Replay und Bildschirmaufnahme|Repetición instantánea y grabación de pantalla|Replay instantané et capture d’écran|即时回放和屏幕录制
+Меню «Пуск» не изменилось|The Start menu wasn’t changed|Startmenü nicht geändert|No se cambió el menú Inicio|Menu Démarrer non modifié|“开始”菜单未更改
+«Откат» убран из меню «Пуск», автозапуска и списка программ. Чтобы удалить его совсем, выйдите из программы и сотрите её файл: папка с ним сейчас откроется.|Otkat has been removed from Start, autostart and the list of apps. To delete it completely, exit the program and delete its file: the folder will open now.|Otkat wurde aus Startmenü, Autostart und App-Liste entfernt. Um es ganz zu löschen, beenden Sie das Programm und löschen Sie die Datei: Der Ordner öffnet sich jetzt.|Otkat se ha quitado de Inicio, del arranque automático y de la lista de aplicaciones. Para borrarlo del todo, cierra el programa y elimina su archivo: ahora se abrirá la carpeta.|Otkat a été retiré du menu Démarrer, du lancement automatique et de la liste des applis. Pour le supprimer complètement, quittez le programme et effacez son fichier : le dossier va s’ouvrir.|Otkat 已从“开始”菜单、自动启动和应用列表中移除。如需彻底删除，请退出程序并删除其文件：文件夹即将打开。
