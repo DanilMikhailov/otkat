@@ -30,6 +30,8 @@ keeping happens, press **Alt+F10** and it is already an MP4.
   Otkat tells you and falls back to H.264.
 - **Sound the way you need it.** Any mix of speakers, microphones or individual apps, such as the game without the voice
   chat. Each source has its own volume, and separate tracks are there if you edit.
+- **Lively notifications.** A small card slides in with a frame from your clip and its own sound, separate from the Windows
+  sound scheme. It never ends up in a recording and doesn't catch the mouse in a game.
 - **Knows your games.** It can record only while a game is running, sort clips into folders by game, and switch quality,
   frame rate and sound for each one.
 
@@ -86,8 +88,9 @@ Drag the slider from air (1.00) through glass (1.52) to diamond (2.42), or switc
 
 1. Download [`otkat.exe`](https://github.com/DanilMikhailov/otkat/releases/latest/download/otkat.exe) and run it. It isn't signed, so
    Windows may warn about an unknown publisher the first time.
-2. A red dot by the clock means the screen is being captured. Press **Alt+F10** to save a replay.
-3. Clips are in `Videos\Otkat`. Press **Alt+F8** to open the panel and change anything.
+2. To add it to the Start menu and to Installed apps, open the settings, **Program**, and turn on **In Start and installed apps**.
+3. A red dot by the clock means the screen is being captured. Press **Alt+F10** to save a replay.
+4. Clips are in `Videos\Otkat`. Press **Alt+F8** to open the panel and change anything.
 
 | Keys | What they do |
 | --- | --- |
@@ -99,7 +102,7 @@ Drag the slider from air (1.00) through glass (1.52) to diamond (2.42), or switc
 | **Alt+F7** | Start or stop a benchmark run |
 | **Alt+F8** | Open the panel |
 
-Every key can be changed. NVIDIA App uses some of the same ones, so change them in one of the two if they clash.
+All settings are in one list behind the gear icon. Every key can be changed. NVIDIA App uses some of the same ones, so change them in one of the two if they clash.
 
 Otkat updates itself from this repository. A new version starts working the next time you launch the program, so it never
 interrupts a game. You can turn this off in the settings.
@@ -107,7 +110,7 @@ interrupts a game. You can turn this off in the settings.
 ## Languages
 
 English, Deutsch, Español, Français, 中文 and Русский. Otkat starts in the language of your Windows, and you can switch in
-**More settings**. Only the comments in `otkat.ini` and the log stay in Russian.
+the settings. Only the comments in `otkat.ini` and the log stay in Russian.
 
 Translations live in [`src/words.txt`](src/words.txt), one phrase per line and one column per language. Corrections and new
 languages are welcome.
