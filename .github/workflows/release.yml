@@ -1,0 +1,31 @@
+name: Выпуск
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" > /dev/null 2>&1; then echo "Версия $v уже выложена"; else echo "new=1" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.version.outputs.new
+        run: |
+          rustup update stable --no-self-update && rustup default stable
+          cargo test --locked
+          cargo build --release --locked
+          grep -aq "otkat-version:${{ steps.version.outputs.v }};" target/release/otkat.exe
+          gh release create "v${{ steps.version.outputs.v }}" target/release/otkat.exe --target "$GITHUB_SHA" --title "Откат ${{ steps.version.outputs.v }}" --generate-notes
