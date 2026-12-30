@@ -162,6 +162,40 @@ impl Canvas {
         Ok(())
     }
 
+    /// Несколько строк с переносом по словам. Шрифту для этого нужен свой SetWordWrapping.
+    pub unsafe fn paragraph(&self, ink: [f32; 3], text: &str, font: &IDWriteTextFormat, r: Rect, alpha: f32) {
+        self.paint(ink, alpha);
+        let text: Vec<u16> = text.encode_utf16().collect();
+        let (options, measuring) = (D2D1_DRAW_TEXT_OPTIONS_CLIP, DWRITE_MEASURING_MODE_NATURAL);
+        self.target.DrawText(&text, font, &self.area(r), &self.brush, options, measuring);
+    }
+
+    /// Ширина строки.
+    pub unsafe fn wide(&self, text: &str, font: &IDWriteTextFormat) -> f32 {
+        let text: Vec<u16> = text.encode_utf16().collect();
+        let mut size = DWRITE_TEXT_METRICS::default();
+        let layout = self.write.CreateTextLayout(&text, font, f32::from(i16::MAX), 100.0);
+        let _ = layout.and_then(|layout| layout.GetMetrics(&mut size));
+        size.width
+    }
+
+    /// Сколько места по высоте займёт такой текст.
+    pub unsafe fn tall(&self, text: &str, font: &IDWriteTextFormat, w: f32) -> Result<f32> {
+        let text: Vec<u16> = text.encode_utf16().collect();
+        let mut size = DWRITE_TEXT_METRICS::default();
+        self.write.CreateTextLayout(&text, font, w, f32::from(i16::MAX))?.GetMetrics(&mut size)?;
+        Ok(size.height)
+    }
+
+    /// Дальше рисуем только внутри прямоугольника, пока не позовут `unclip`.
+    pub unsafe fn clip(&self, r: Rect) {
+        self.target.PushAxisAlignedClip(&self.area(r), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+    }
+
+    pub unsafe fn unclip(&self) {
+        self.target.PopAxisAlignedClip();
+    }
+
     /// Прямоугольник с полностью скруглёнными торцами.
     pub unsafe fn fill(&self, x: f32, y: f32, w: f32, h: f32, rgb: [f32; 3], alpha: f32) {
         self.block(Rect { x, y, w, h }, f32::MAX, rgb, alpha);
@@ -179,6 +213,11 @@ impl Canvas {
 
     /// Картинка со скруглёнными углами, растянутая на прямоугольник.
     pub unsafe fn picture(&self, picture: &Arc<Picture>, r: Rect, radius: f32) -> Result<()> {
+        self.picture_in(picture, r, 1.0, radius, 1.0)
+    }
+
+    /// То же, но кадр приближен в `zoom` раз от середины.
+    pub unsafe fn picture_in(&self, picture: &Arc<Picture>, r: Rect, zoom: f32, radius: f32, alpha: f32) -> Result<()> {
         let mut known = self.pictures.borrow_mut();
         let found = known.iter().find(|(kept, _)| Arc::ptr_eq(kept, picture)).map(|(_, brush)| brush.clone());
         let brush = match found {
@@ -202,14 +241,14 @@ impl Canvas {
         };
         let (w, h) = (picture.size.0 as f32, picture.size.1 as f32);
         brush.SetTransform(&Matrix3x2 {
-            m11: r.w / w,
+            m11: r.w / w * zoom,
             m12: 0.0,
             m21: 0.0,
-            m22: r.h / h,
-            m31: r.x + self.margin,
-            m32: r.y + self.margin,
+            m22: r.h / h * zoom,
+            m31: r.x + self.margin - r.w * (zoom - 1.0) / 2.0,
+            m32: r.y + self.margin - r.h * (zoom - 1.0) / 2.0,
         });
-        brush.SetOpacity(self.fade);
+        brush.SetOpacity(self.fade * alpha);
         self.target.FillRoundedRectangle(&self.rounded(r, radius), &brush);
         Ok(())
     }

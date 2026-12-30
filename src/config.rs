@@ -153,6 +153,11 @@ pub struct Config {
     pub monitor_clip: bool,
     /// Язык программы, номер в words::LANGS.
     pub language: u32,
+    /// Уведомления: 0 — никаких, 1 — свои карточки, 2 — как у Windows. Громкость своих звуков в процентах.
+    pub notices: u32,
+    pub chime: u32,
+    /// Переспрашивать перед выходом.
+    pub ask_exit: bool,
     /// При скольких градусах видеокарты предупреждать. Ноль — никогда.
     pub heat: u32,
     /// Откуда брать обновления: папка или ссылка. Пусто — с GitHub, где собрана программа, «0» — ниоткуда. И ставить ли их, не спрашивая.
@@ -215,6 +220,9 @@ impl Default for Config {
             monitor_games: false,
             monitor_clip: false,
             language: 0,
+            notices: 1,
+            chime: 60,
+            ask_exit: true,
             heat: 90,
             update: String::new(),
             update_auto: true,
@@ -247,6 +255,9 @@ impl Config {
                 "profiles" => c.profiles = value.split('|').filter_map(Profile::parse).collect(),
                 "space" => c.space = num(c.space, 0, 100_000),
                 "language" => c.language = LANGS.iter().position(|l| l.0 == value).map_or(c.language, |i| i as u32),
+                "notices" => c.notices = num(c.notices, 0, 2),
+                "chime" => c.chime = num(c.chime, 0, 100),
+                "ask_exit" => c.ask_exit = flag(c.ask_exit),
                 "heat" => c.heat = num(c.heat, 0, 120),
                 "screens" => c.screens = names(),
                 "sound" => c.sound = names(),
@@ -406,6 +417,11 @@ impl fmt::Display for Config {
             "; Сохраните файл, и настройки вступят в силу.\r\n\
              ; Язык: auto - как в Windows, ru, en, de, es, fr, zh.\r\n\
              language = {}\r\n\
+             ; Уведомления: 0 - никаких, 1 - свои, 2 - как у Windows. Громкость звуков программы в процентах, 0 - молчать.\r\n\
+             notices = {}\r\n\
+             chime = {}\r\n\
+             ; 1 - переспрашивать перед выходом.\r\n\
+             ask_exit = {}\r\n\
              ; Сколько последних секунд сохранять. Память: seconds * mbps / 8 мегабайт.\r\n\
              seconds = {}\r\n\
              fps = {}\r\n\
@@ -499,6 +515,9 @@ impl fmt::Display for Config {
              ; Начать и закончить замер FPS. Итоги - в файле Замеры.csv в папке роликов.\r\n\
              measure_key = {}\r\n",
             LANGS[self.language as usize].0,
+            self.notices,
+            self.chime,
+            self.ask_exit as u8,
             self.seconds,
             self.fps,
             self.mbps,
@@ -639,6 +658,9 @@ mod tests {
             ],
             space: 50,
             language: 3,
+            notices: 2,
+            chime: 35,
+            ask_exit: false,
             heat: 85,
             split: true,
             channels: 2,

@@ -1,7 +1,7 @@
 //! Сохранённые ролики: список, выбор куска, переименование, удаление и уборка старых повторов.
 
 use crate::words::{everywhere, tr};
-use crate::{CONFIG, beep, clip::Saved, clock, cut::Movie, files, folder, log, note, share};
+use crate::{CONFIG, beep, clip::Saved, clock, cut::Movie, fail, files, folder, log, share, tell, toast::Kind};
 use std::{
     fs,
     os::windows::process::CommandExt,
@@ -55,6 +55,11 @@ pub enum Act {
 /// Ролики, начиная с нового. Порядок не меняется, пока список не прочтут заново.
 pub static LIST: Mutex<Vec<Item>> = Mutex::new(Vec::new());
 pub static EDIT: Mutex<Option<Edit>> = Mutex::new(None);
+
+/// Самый новый ролик.
+pub fn newest() -> Option<PathBuf> {
+    all(&folder()).into_iter().next().map(|item| item.path)
+}
 
 /// Сколько роликов показывать в списке.
 const SHOWN: usize = 100;
@@ -150,7 +155,7 @@ pub fn act(what: Act) -> bool {
                         edit.path = new.clone();
                         moved(&old, Some(&new));
                     }
-                    Err(e) => note("Ролик не переименован", e.to_string()),
+                    Err(e) => fail("Ролик не переименован", e.to_string()),
                 }
             }
         }
@@ -160,7 +165,7 @@ pub fn act(what: Act) -> bool {
                 *guard = None;
                 return true;
             }
-            Err(e) => note("Ролик не удалён", e.to_string()),
+            Err(e) => fail("Ролик не удалён", e.to_string()),
         },
     }
     false
@@ -196,16 +201,14 @@ fn cut(path: &Path, movie: &Movie, start: f64, end: f64) {
     match done {
         Ok(()) => {
             let seconds = end - movie.key(start);
-            note(
-                "Фрагмент сохранён",
-                format!("{}, {}", clock(seconds as i64), to.file_name().unwrap().to_string_lossy()),
-            );
+            let about = format!("{}\n{}", to.file_name().unwrap().to_string_lossy(), clock(seconds as i64));
+            tell(Kind::Done, "Фрагмент сохранён", about, Some(to.clone()));
             *files::LAST.lock().unwrap() =
                 vec![Saved { path: to, size: movie.size, fps: movie.fps, seconds, sound: movie.sound }];
         }
         Err(e) => {
             let _ = fs::remove_file(&to);
-            note("Фрагмент не сохранился", e.to_string());
+            fail("Фрагмент не сохранился", e.to_string());
         }
     }
 }
