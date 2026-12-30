@@ -17,9 +17,6 @@
 Накопитель|Drive|Laufwerk|Unidad|Disque|硬盘
 Плата|Motherboard|Hauptplatine|Placa base|Carte mère|主板
 График температур|Temperature graph|Temperaturverlauf|Gráfico de temperatura|Courbe de température|温度曲线图
-Температуру процессора видит только драйвер|Only a kernel driver can see the processor|Die Prozessortemperatur sieht nur ein|Solo un controlador del kernel ve la|Seul un pilote noyau voit la température|只有内核驱动才能读取处理器温度。
-ядра. Её покажет бесплатный|temperature. To show it here, start the free|Kerneltreiber. Das kostenlose Programm|temperatura del procesador. Abre el gratuito|du processeur. Lancez le logiciel gratuit|请启动免费的
-LibreHardwareMonitor: запустите его и включите|LibreHardwareMonitor and turn on|LibreHardwareMonitor zeigt sie an:|LibreHardwareMonitor y activa|LibreHardwareMonitor et activez|LibreHardwareMonitor，并开启
 Options → Remote Web Server → Run.|Options → Remote Web Server → Run.|Options → Remote Web Server → Run.|Options → Remote Web Server → Run.|Options → Remote Web Server → Run.|Options → Remote Web Server → Run。
 Предупредить о перегреве|Warn about overheating|Vor Überhitzung warnen|Avisar del exceso de calor|Prévenir en cas de surchauffe|过热提醒
 Если столько держится три секунды подряд.|If it stays that hot for three seconds.|Wenn es drei Sekunden so heiß bleibt.|Si se mantiene así tres segundos.|Si cela dure trois secondes.|持续三秒时提醒。
@@ -54,3 +51,22 @@ Options → Remote Web Server → Run.|Options → Remote Web Server → Run.|Op
 Включится сам, когда вы отойдёте от компьютера.|It switches on by itself once you step away from the PC.|Startet von selbst, sobald Sie vom PC weg sind.|Se activará solo cuando te alejes del PC.|Active tout seul quand vous quitterez le PC.|您离开电脑后会自动启用。
 «Откат» обновился|Otkat updated|Otkat wurde aktualisiert|Otkat se actualizó|Otkat est à jour|Otkat 已更新
 Теперь версия {}.|Now version {}.|Jetzt Version {}.|Ahora es la versión {}.|Version actuelle : {}.|当前版本 {}。
+Включить температуру процессора|Turn on processor temperature|Prozessortemperatur einschalten|Activar temperatura del procesador|Activer la température du processeur|启用处理器温度
+Убрать датчик процессора|Remove the processor sensor|Prozessorsensor entfernen|Quitar el sensor del procesador|Retirer le capteur du processeur|移除处理器传感器
+Поставить датчик заново|Install the sensor again|Sensor neu installieren|Instalar el sensor de nuevo|Réinstaller le capteur|重新安装传感器
+Датчик процессора молчит, причина в otkat.log.|The sensor is silent, see otkat.log for the reason.|Der Sensor schweigt, siehe otkat.log.|El sensor no responde: mira otkat.log.|Le capteur est muet, voir otkat.log.|传感器无响应，原因见 otkat.log。
+Подождите, это займёт несколько секунд…|Please wait, this takes a few seconds…|Bitte warten, das dauert einige Sekunden…|Espera, tardará unos segundos…|Patientez quelques secondes…|请稍候，需要几秒钟…
+Поставит драйвер PawnIO и маленькую службу.|Installs the PawnIO driver and a small service.|Installiert den Treiber PawnIO und einen Dienst.|Instala el controlador PawnIO y un servicio.|Installe le pilote PawnIO et un petit service.|将安装 PawnIO 驱动和一个小型服务。
+Windows один раз спросит разрешение. Античит|Windows asks for permission once. The game’s|Windows fragt einmal nach. Der Anti-Cheat des|Windows pedirá permiso una vez. El antitrampas|Windows demandera une autorisation. L’anti-triche|Windows 会请求一次许可。
+игры может быть против такого драйвера.|anti-cheat may object to such a driver.|Spiels kann den Treiber ablehnen.|del juego puede rechazar el controlador.|du jeu peut refuser ce pilote.|游戏反作弊可能不允许此驱动。
+Или запустите MSI Afterburner, Core Temp или|Or run MSI Afterburner, Core Temp or|Oder starten Sie MSI Afterburner, Core Temp|O abre MSI Afterburner, Core Temp o|Ou lancez MSI Afterburner, Core Temp ou|也可以运行 MSI Afterburner、Core Temp 或
+LibreHardwareMonitor: их «Откат» тоже поймёт.|LibreHardwareMonitor: Otkat reads them too.|oder LibreHardwareMonitor: Otkat liest sie mit.|LibreHardwareMonitor: Otkat también los lee.|LibreHardwareMonitor : Otkat les lit aussi.|LibreHardwareMonitor，Otkat 也能读取。
+Датчик процессора включён|Processor sensor is on|Prozessorsensor eingeschaltet|Sensor del procesador activado|Capteur du processeur activé|处理器传感器已启用
+Температура появится через пару секунд.|The temperature will appear in a few seconds.|Die Temperatur erscheint in wenigen Sekunden.|La temperatura aparecerá en unos segundos.|La température apparaîtra dans quelques secondes.|温度将在几秒后显示。
+Датчик процессора убран|Processor sensor removed|Prozessorsensor entfernt|Sensor del procesador eliminado|Capteur du processeur retiré|处理器传感器已移除
+Драйвер PawnIO удаляется отдельно, в параметрах Windows.|Remove the PawnIO driver separately in Windows settings.|Den Treiber PawnIO entfernen Sie getrennt in den Windows-Einstellungen.|El controlador PawnIO se quita aparte, en la configuración de Windows.|Le pilote PawnIO se supprime à part, dans les paramètres Windows.|PawnIO 驱动需在 Windows 设置中单独卸载。
+Датчик процессора не изменился|The processor sensor did not change|Prozessorsensor unverändert|El sensor del procesador no cambió|Capteur du processeur inchangé|处理器传感器未更改
+Больше не предупреждать при запуске|Stop the warning at startup|Beim Start nicht mehr warnen|No avisar más al iniciar|Ne plus avertir au démarrage|启动时不再警告
+Файл скачан браузером, поэтому Windows|The file came from a browser, so Windows|Die Datei kam über den Browser, deshalb|El archivo vino del navegador y por eso|Le fichier vient du navigateur, Windows|文件由浏览器下载，
+показывает окно SmartScreen.|shows the SmartScreen window.|zeigt Windows das SmartScreen-Fenster.|Windows muestra la ventana SmartScreen.|affiche donc la fenêtre SmartScreen.|因此 Windows 会显示 SmartScreen 窗口。
+Предупреждение не убралось|The warning could not be removed|Warnung nicht entfernt|No se pudo quitar el aviso|Avertissement toujours actif|无法移除警告

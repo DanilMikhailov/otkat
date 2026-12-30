@@ -8,7 +8,7 @@ use crate::{
     clock,
     codec::CODECS,
     config::{Config, DIAMOND, Profile, flip},
-    folder, frames, game,
+    driver, folder, frames, game,
     heat::{self, SENSORS},
     human, install, memory,
     monitor::{self, ABSENT, COMPARED, METRICS, Run, measure_label, runs, volts},
@@ -104,6 +104,10 @@ pub enum Action {
     Clip(Act),
     /// То же для температур.
     Heat,
+    /// Поставить свой датчик температуры процессора или убрать.
+    Sensor(bool),
+    /// Снять с программы пометку «из интернета», из-за которой Windows предупреждает при запуске.
+    Trust,
     /// Выбрать замер для сравнения: чей это список и номер в нём.
     Compare(&'static Mutex<Vec<usize>>, usize),
     /// Предел FPS в драйвере, 0 — снять.
@@ -546,9 +550,13 @@ fn program(c: &Config) -> Vec<Row> {
         row("Найдётся поиском Windows, а удалить можно", Note),
         row("в «Установленных приложениях».", Note),
         switch(c, "Спрашивать перед выходом", c.ask_exit, |c| c.ask_exit = !c.ask_exit),
-        row("Обновление", Head),
-        row("Эта версия", Value(env!("CARGO_PKG_VERSION").into())),
     ];
+    if driver::marked() {
+        all.push(row("Больше не предупреждать при запуске", Do(Action::Trust)));
+        all.push(row("Файл скачан браузером, поэтому Windows", Note));
+        all.push(row("показывает окно SmartScreen.", Note));
+    }
+    all.extend([row("Обновление", Head), row("Эта версия", Value(env!("CARGO_PKG_VERSION").into()))]);
     let state = update::state();
     if !state.is_empty() {
         all.push(row(state, Note));
@@ -688,16 +696,25 @@ fn warmth(c: &Config) -> Vec<Row> {
             }
         })
     }));
-    if absent.contains("cpu_temp") {
-        all.extend(
-            [
-                "Температуру процессора видит только драйвер",
-                "ядра. Её покажет бесплатный",
-                "LibreHardwareMonitor: запустите его и включите",
-                "Options → Remote Web Server → Run.",
-            ]
-            .map(|text| row(text, Note)),
-        );
+    if driver::BUSY.load(Relaxed) {
+        all.push(row("Подождите, это займёт несколько секунд…", Note));
+    } else if driver::on() {
+        if absent.contains("cpu_temp") {
+            all.push(row("Датчик процессора молчит, причина в otkat.log.", Note));
+            all.push(row("Поставить датчик заново", Do(Action::Sensor(true))));
+        }
+        all.push(row("Убрать датчик процессора", Do(Action::Sensor(false))));
+    } else if absent.contains("cpu_temp") {
+        all.push(row("Включить температуру процессора", Do(Action::Sensor(true))));
+        for text in [
+            "Поставит драйвер PawnIO и маленькую службу.",
+            "Windows один раз спросит разрешение. Античит",
+            "игры может быть против такого драйвера.",
+            "Или запустите MSI Afterburner, Core Temp или",
+            "LibreHardwareMonitor: их «Откат» тоже поймёт.",
+        ] {
+            all.push(row(text, Note));
+        }
     }
     let heat = |v: u32| if v == 0 { "молчать".into() } else { format!("от {v}°") };
     all.extend([
