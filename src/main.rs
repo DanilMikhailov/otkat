@@ -16,6 +16,7 @@ mod cut;
 mod files;
 mod frames;
 mod game;
+mod heat;
 mod icon;
 mod install;
 mod intel;
@@ -123,13 +124,18 @@ unsafe fn run() -> Result<()> {
     MFStartup(MF_VERSION, MFSTARTUP_FULL)?;
 
     log(format!("Откат {}, сборка Windows {}", env!("CARGO_PKG_VERSION"), windows_build()));
-    update::clean();
+    let updated = update::clean();
     let mut cfg = CONFIG.lock().unwrap().clone();
     let old = fs::read_to_string(ini());
-    if !old.as_ref().is_ok_and(|text| text.contains("\nchime")) {
+    if !old.as_ref().is_ok_and(|text| text.contains("\ntemps_log")) {
         if old.is_ok_and(|text| !text.contains("\nlanguage")) {
             cfg.language = 1; // прежние версии были только русскими: у их хозяев язык не меняем
             CONFIG.lock().unwrap().language = 1;
+        }
+        // Кто смотрел на температуру видеокарты, тому пригодится и процессор.
+        if cfg.metrics.iter().any(|m| m == "gpu_temp") && !cfg.metrics.iter().any(|m| m == "cpu_temp") {
+            cfg.metrics.push("cpu_temp".into());
+            CONFIG.lock().unwrap().metrics.clone_from(&cfg.metrics);
         }
         let _ = fs::write(ini(), cfg.to_string()); // файла нет или он от прежней версии, без новых строк
     }
@@ -145,6 +151,9 @@ unsafe fn run() -> Result<()> {
             key => format!("Панель открывают {key} и щелчок по этому значку."),
         };
         note("Откат запущен", format!("{hint}\n{open}"));
+    }
+    if updated {
+        note("«Откат» обновился", format!("Теперь версия {}.", env!("CARGO_PKG_VERSION")));
     }
     resize(&cfg);
     arrange();
@@ -252,10 +261,11 @@ impl App {
                 4 => self.toggle(),
                 5 => {
                     let cfg = CONFIG.lock().unwrap().clone(); // отдельной строкой: при смене настроек замок понадобится снова
-                    self.act(settings::monitor(&cfg));
+                    self.act(settings::overlay_switch(&cfg));
                 }
                 6 => self.act(Action::Measure),
                 7 => self.act(Action::Mark),
+                8 => self.act(Action::Heat),
                 _ => self.act(Action::Save),
             },
             (WM_TIMER, _) => self.refresh(),
@@ -306,7 +316,7 @@ impl App {
                     panel.open_page(Page::Clips);
                 }
             }
-            Action::Compare(i) => monitor::compare(i),
+            Action::Compare(list, i) => monitor::compare(list, i),
             Action::Restart => self.quit(true),
             Action::Install(on) => {
                 if let Err(e) = install::set(on) {
@@ -328,6 +338,7 @@ impl App {
                 }
             }
             Action::Measure => monitor::measure(),
+            Action::Heat => heat::measure(),
             Action::Allow => frames::ask(),
             Action::Limit(fps) => {
                 if !sensors::set_limit(fps) {
@@ -389,6 +400,17 @@ impl App {
         }
         monitor::wake();
         update::tick();
+        let busy = game::on()
+            || RECORDING.load(Relaxed) != 0
+            || SAVING.load(Relaxed)
+            || PICKING.load(Relaxed)
+            || share::SHRINKING.load(Relaxed)
+            || monitor::measuring()
+            || self.panel.is_some() && !CONFIG.lock().unwrap().pinned;
+        if !busy && update::due() {
+            log("Перезапуск в новую версию".into());
+            self.quit(true);
+        }
         if std::mem::take(&mut self.lost) {
             unsafe { self.open(Page::Main, false) };
         }
@@ -466,7 +488,7 @@ impl App {
         }
         AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null())?;
         let text = format!("Мониторинг\t{}", c.monitor_key);
-        item(menu, c.monitor, &text, settings::monitor(c), &mut actions)?;
+        item(menu, c.monitor, &text, settings::overlay_switch(c), &mut actions)?;
         let text = format!("{}\t{}", monitor::measure_label(), c.measure_key);
         item(menu, false, &text, Action::Measure, &mut actions)?;
         AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null())?;
@@ -571,12 +593,12 @@ unsafe fn fill_rows(menu: HMENU, rows: Vec<Row>, c: &Config, actions: &mut Vec<A
     };
     for row in rows {
         match row.kind {
-            Kind::Clip(..) | Kind::Picture(..) | Kind::Range | Kind::Step(..) | Kind::Input(_) | Kind::Chart(_) => {}
-            Kind::Note | Kind::Level(_) | Kind::Slide(..) => {}
+            Kind::Clip(..) | Kind::Picture(..) | Kind::Range | Kind::Step(..) | Kind::Input(_) | Kind::Chart(..) => {}
+            Kind::Note | Kind::Level(_) | Kind::Slide(..) | Kind::Heat(..) => {}
             Kind::Section(i, _) => {
                 list(menu, &row.text, &mut |sub| fill_rows(sub, settings::section(i, c), c, actions))?
             }
-            Kind::Value(value) => {
+            Kind::Value(value) | Kind::Mark(_, value) => {
                 AppendMenuW(menu, MF_GRAYED, 0, &HSTRING::from(tr(&format!("{}\t{value}", row.text))))?
             }
             Kind::Head => AppendMenuW(menu, MF_GRAYED, 0, &HSTRING::from(tr(&row.text)))?,
@@ -794,7 +816,7 @@ fn resize(cfg: &Config) {
 }
 
 /// Номер сочетания, строка в otkat.ini и само сочетание.
-fn keys(cfg: &Config) -> [(i32, &str, &String); 7] {
+fn keys(cfg: &Config) -> [(i32, &str, &String); 8] {
     [
         (1, "hotkey", &cfg.hotkey),
         (2, "record", &cfg.record),
@@ -803,6 +825,7 @@ fn keys(cfg: &Config) -> [(i32, &str, &String); 7] {
         (5, "monitor_key", &cfg.monitor_key),
         (6, "measure_key", &cfg.measure_key),
         (7, "mark_key", &cfg.mark_key),
+        (8, "temps_key", &cfg.temps_key),
     ]
 }
 

@@ -1,17 +1,23 @@
 //! Датчики компьютера: счётчики Windows, драйвер видеокарты и батарея. Прав администратора и своих драйверов не нужно.
 // ponytail: температуры процессора здесь нет: её отдаёт только драйвер ядра, а такие драйверы не любят античиты.
+// Если запущен LibreHardwareMonitor, она приходит от него, см. lhm.rs.
 
 use crate::{amd, intel, log};
 use std::{
     collections::BTreeMap,
-    mem::{size_of, zeroed},
+    mem::{offset_of, size_of, zeroed},
 };
 use windows::{
     Wdk::Graphics::Direct3D::*,
     Win32::{
-        Foundation::LUID,
+        Foundation::{CloseHandle, HANDLE, LUID},
         Graphics::Dxgi::{CreateDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE, IDXGIFactory1},
+        Storage::FileSystem::{
+            CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
+        },
         System::{
+            IO::DeviceIoControl,
+            Ioctl::*,
             Performance::*,
             Power::{CallNtPowerInformation, SYSTEM_BATTERY_STATE, SystemBatteryState},
             SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX},
@@ -45,6 +51,57 @@ pub struct Sensors {
     cards: Vec<Card>,
     /// Нагрузка каждого ядра по порядку, %.
     pub cores: Vec<f32>,
+    drives: Vec<Drive>,
+    /// Самый горячий накопитель и сколько раз показания уже снимали.
+    drive: (f64, u32),
+}
+
+/// Накопитель, который умеет назвать свою температуру.
+struct Drive(HANDLE);
+
+impl Drive {
+    /// Прав администратора не нужно: диск открывается без права читать и писать.
+    unsafe fn all() -> Vec<Self> {
+        let open = |i| {
+            let path = HSTRING::from(format!(r"\\.\PhysicalDrive{i}"));
+            let share = FILE_SHARE_READ | FILE_SHARE_WRITE;
+            CreateFileW(&path, 0, share, None, OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES(0), None).ok().map(Self)
+        };
+        (0..16).filter_map(open).filter(|drive| drive.read().is_some()).collect()
+    }
+
+    unsafe fn read(&self) -> Option<f64> {
+        let question = STORAGE_PROPERTY_QUERY {
+            PropertyId: StorageDeviceTemperatureProperty,
+            QueryType: PropertyStandardQuery,
+            ..Default::default()
+        };
+        // Ответ — заголовок и до пятнадцати датчиков за ним.
+        let (mut answer, mut got) = ([0u64; 64], 0);
+        DeviceIoControl(
+            self.0,
+            IOCTL_STORAGE_QUERY_PROPERTY,
+            Some(&raw const question as _),
+            size_of_val(&question) as u32,
+            Some(answer.as_mut_ptr() as _),
+            size_of_val(&answer) as u32,
+            Some(&mut got),
+            None,
+        )
+        .ok()?;
+        let about = &*(answer.as_ptr() as *const STORAGE_TEMPERATURE_DATA_DESCRIPTOR);
+        let room = (got as usize).checked_sub(offset_of!(STORAGE_TEMPERATURE_DATA_DESCRIPTOR, TemperatureInfo))?;
+        let count = (about.InfoCount as usize).min(room / size_of::<STORAGE_TEMPERATURE_INFO>());
+        let sensors = std::slice::from_raw_parts(about.TemperatureInfo.as_ptr(), count);
+        // Первый датчик — общий. Молчащий сообщает −32768.
+        sensors.first().map(|one| one.Temperature as f64).filter(|v| (1.0..120.0).contains(v))
+    }
+}
+
+impl Drop for Drive {
+    fn drop(&mut self) {
+        let _ = unsafe { CloseHandle(self.0) };
+    }
 }
 
 struct Card {
@@ -66,7 +123,14 @@ pub fn set_limit(fps: u32) -> bool {
 
 impl Sensors {
     pub unsafe fn new() -> Result<Self> {
-        let mut new = Self { query: Default::default(), counters: vec![], cards: cards()?, cores: vec![] };
+        let mut new = Self {
+            query: Default::default(),
+            counters: vec![],
+            cards: cards()?,
+            cores: vec![],
+            drives: Drive::all(),
+            drive: (f64::NAN, 0),
+        };
         ok(PdhOpenQueryW(None, 0, &mut new.query))?;
         // Единственной видеокарте нагрузку подсчитает её драйвер, если умеет: это намного дешевле.
         let simple = matches!(&new.cards[..], [Card { intel: Some(_), .. } | Card { amd: Some(_), .. }]);
@@ -107,6 +171,12 @@ impl Sensors {
         let zones: Vec<_> = get("zones").into_iter().map(|v| (v.0, v.1 - 273.15)).collect();
         let sane = |v: &&(String, f64)| (15.0..125.0).contains(&v.1);
         put("board", zones.iter().filter(sane).map(|v| v.1).fold(f64::NAN, f64::max));
+        // Накопители греются медленно, а вопрос будит их, поэтому спрашиваем раз в десять секунд.
+        if self.drive.1.is_multiple_of(10) {
+            self.drive.0 = self.drives.iter().filter_map(|drive| drive.read()).fold(f64::NAN, f64::max);
+        }
+        self.drive.1 += 1;
+        put("ssd_temp", self.drive.0);
         put("disk", total(&get("disk")) / 1e6);
         // Трафик через VPN проходит два соединения сразу, поэтому берём одно, самое занятое.
         put("net", get("net").iter().map(|v| v.1).fold(f64::NAN, f64::max) * 8.0 / 1e6);

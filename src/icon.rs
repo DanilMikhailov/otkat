@@ -13,6 +13,7 @@ pub enum Icon {
     Bell,
     Gamepad,
     Gauge,
+    Heat,
     Keyboard,
     Folder,
     Glass,
@@ -68,6 +69,14 @@ fn lines(icon: Icon) -> Vec<Line> {
             vec![body, vec![(5.5, 12.5), (9.5, 12.5)], vec![(7.5, 10.5), (7.5, 14.5)], arc((16.5, 12.5), 1.2, 0.0, TAU)]
         }
         Icon::Gauge => vec![arc((12.0, 14.0), 9.0, PI - 0.4, TAU + 0.4), vec![(12.0, 14.0), (16.5, 8.5)]],
+        Icon::Heat => {
+            // Градусник: трубка переходит в шарик, внутри — столбик.
+            let mut tube = arc((10.0, 5.5), 2.5, PI, TAU);
+            tube.extend(arc((10.0, 17.0), 4.5, -0.98, PI + 0.98));
+            tube.push((7.5, 5.5));
+            let marks = [6.0, 9.5, 13.0].map(|y| vec![(16.0, y), (19.0, y)]);
+            [tube, vec![(10.0, 8.0), (10.0, 15.0)], arc((10.0, 17.0), 1.6, 0.0, TAU)].into_iter().chain(marks).collect()
+        }
         Icon::Keyboard => vec![
             bar(2.5, 6.0, 19.0, 12.0),
             vec![(6.0, 10.0), (7.0, 10.0)],
@@ -136,8 +145,8 @@ mod tests {
     fn icons_fit_and_grow() {
         use Icon::*;
         for icon in [
-            Gear, Film, Exit, Camera, Speaker, Bell, Gamepad, Gauge, Keyboard, Folder, Glass, Windows, Check, Warning,
-            Info,
+            Gear, Film, Exit, Camera, Speaker, Bell, Gamepad, Gauge, Heat, Keyboard, Folder, Glass, Windows, Check,
+            Warning, Info,
         ] {
             for line in lines(icon) {
                 assert!(
