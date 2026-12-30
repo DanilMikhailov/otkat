@@ -1,6 +1,6 @@
 //! Место программы в Windows: ярлык в меню «Пуск» и строка в «Установленных приложениях». Сам файл остаётся, где лежит.
 
-use crate::{autostart, log, words::tr};
+use crate::{autostart, driver, log, words::tr};
 use std::{path::PathBuf, process::Command};
 use windows::{
     Win32::{
@@ -80,6 +80,9 @@ pub fn refresh() {
 /// Убирает программу из Windows. Файл и настройки пользователь удаляет сам: работающую программу Windows стереть
 /// не даст, а ролики и настройки могут быть ещё нужны.
 pub fn remove() -> Result<()> {
+    if driver::on() {
+        let _ = driver::elevated_remove(); // спросит подтверждение; откажут — служба останется
+    }
     let done = autostart::set(false).and(set(false));
     if let Ok(exe) = std::env::current_exe() {
         let _ = Command::new("explorer").arg("/select,").arg(exe).spawn();
