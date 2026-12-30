@@ -70,8 +70,9 @@ temperature and voltage where your hardware reports them. Choose what to show, w
   change really did. Results also go to a CSV file.
 - **Temperatures.** Live graphs in the panel and over the game for the graphics card, its hot spot and memory, the
   processor, the drive and the motherboard. Record a temperature run and compare two of them, and set a heat warning for
-  each part. Processor temperature needs the free
-  [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) with its web server turned on.
+  each part. Only a kernel driver can see processor temperature. One button in the settings installs the signed
+  [PawnIO](https://pawnio.eu) driver and a small service that reads it. Otkat also understands MSI Afterburner, Core Temp
+  and LibreHardwareMonitor if you already run one of them.
 - **FPS limit** through the Intel or AMD driver.
 
 <br clear="right">
@@ -120,6 +121,9 @@ languages are welcome.
 
 ## Good to know
 
+- Otkat isn't code-signed, so Windows shows a SmartScreen window when you start a copy downloaded with a browser. Settings →
+  Program has a button that stops it for your copy, the same as Unblock in the file's properties. Updates that Otkat
+  installs itself don't trigger the window.
 - Exact FPS needs a one-time permission from Windows. There is a button for it in the overlay settings.
 - With EA anticheat, start Otkat before the game, or it won't be able to count frames.
 - The overlay shows up in windowed and borderless games, but not over true exclusive fullscreen.

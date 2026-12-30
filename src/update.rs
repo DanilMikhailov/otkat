@@ -272,7 +272,7 @@ impl Drop for Net {
 }
 
 /// Сертификат проверяет Windows, а с https на http она по переадресации не уходит.
-unsafe fn download(host: &str, port: u16, path: &str) -> Result<Vec<u8>> {
+pub unsafe fn download(host: &str, port: u16, path: &str) -> Result<Vec<u8>> {
     let none = PCWSTR::null();
     let session = Net::new(WinHttpOpen(w!("Otkat"), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, none, none, 0))?;
     WinHttpSetTimeouts(session.0, 10_000, 10_000, 10_000, 30_000)?;
