@@ -1,0 +1,56 @@
+Температуры|Temperatures|Temperaturen|Temperaturas|Températures|温度
+Графики температур|Temperature graphs|Temperaturverlauf|Gráficos de temperatura|Courbes de température|温度曲线
+Замеры температур|Temperature runs|Temperaturmessungen|Pruebas de temperatura|Mesures de température|温度测试
+Замер температур|Temperature run|Temperaturmessung|Prueba de temperatura|Mesure de température|温度测试记录
+Начать замер температур|Start a temperature run|Temperaturmessung starten|Iniciar prueba de temperatura|Lancer une mesure de température|开始温度测试
+Закончить замер температур|Finish the temperature run|Temperaturmessung beenden|Terminar prueba de temperatura|Terminer la mesure de température|结束温度测试
+Следить|Watch|Beobachten|Vigilar|Surveiller|监测
+в игре|in games|im Spiel|en juegos|en jeu|游戏中
+всегда|always|immer|siempre|toujours|始终
+Поверх игры|Over the game|Über dem Spiel|Sobre el juego|Par-dessus le jeu|游戏内显示
+числа|numbers|Zahlen|números|valeurs|数值
+график|graph|Verlauf|gráfico|courbe|曲线
+числа и график|both|beides|ambos|les deux|数值和曲线
+Датчики|Sensors|Sensoren|Sensores|Capteurs|传感器
+Горячая точка|Hot spot|Hotspot|Punto caliente|Point chaud|热点
+Память видеокарты|Card memory|Grafikspeicher|Memoria gráfica|Mémoire graphique|显存温度
+Накопитель|Drive|Laufwerk|Unidad|Disque|硬盘
+Плата|Motherboard|Hauptplatine|Placa base|Carte mère|主板
+График температур|Temperature graph|Temperaturverlauf|Gráfico de temperatura|Courbe de température|温度曲线图
+Температуру процессора видит только драйвер|Only a kernel driver can see the processor|Die Prozessortemperatur sieht nur ein|Solo un controlador del kernel ve la|Seul un pilote noyau voit la température|只有内核驱动才能读取处理器温度。
+ядра. Её покажет бесплатный|temperature. To show it here, start the free|Kerneltreiber. Das kostenlose Programm|temperatura del procesador. Abre el gratuito|du processeur. Lancez le logiciel gratuit|请启动免费的
+LibreHardwareMonitor: запустите его и включите|LibreHardwareMonitor and turn on|LibreHardwareMonitor zeigt sie an:|LibreHardwareMonitor y activa|LibreHardwareMonitor et activez|LibreHardwareMonitor，并开启
+Options → Remote Web Server → Run.|Options → Remote Web Server → Run.|Options → Remote Web Server → Run.|Options → Remote Web Server → Run.|Options → Remote Web Server → Run.|Options → Remote Web Server → Run。
+Предупредить о перегреве|Warn about overheating|Vor Überhitzung warnen|Avisar del exceso de calor|Prévenir en cas de surchauffe|过热提醒
+Если столько держится три секунды подряд.|If it stays that hot for three seconds.|Wenn es drei Sekunden so heiß bleibt.|Si se mantiene así tres segundos.|Si cela dure trois secondes.|持续三秒时提醒。
+На графике|On the graph|Im Verlauf|En el gráfico|Sur la courbe|曲线时长
+Выбрать датчики|Choose sensors|Sensoren auswählen|Elegir sensores|Choisir les capteurs|选择传感器
+Идёт|Running|Läuft|En curso|En cours|进行中
+Итог и график сохранятся в Температуры.csv|The result and graph go to Temperatures.csv|Ergebnis und Verlauf landen in|El resultado y el gráfico se guardan en|Le résultat et la courbe vont dans|结果和曲线保存在视频旁边的
+рядом с роликами. Замер FPS пишет их тоже.|next to your clips. FPS runs log them too.|Temperaturen.csv. FPS-Messungen auch.|Temperaturas.csv. Las de FPS también.|Températures.csv. Les mesures FPS aussi.|温度.csv 中。帧率测试也会记录。
+Температуры.csv|Temperatures.csv|Temperaturen.csv|Temperaturas.csv|Températures.csv|温度.csv
+В среднем|Average|Durchschnitt|Media|Moyenne|平均
+в среднем|average|im Schnitt|media|moyenne|平均值
+Максимум|Maximum|Höchstwert|Máximo|Maximum|最高
+максимум|max|max.|máx.|max.|最高值
+ср.|avg|Ø|med.|moy.|平均
+по ходу замера|over the run|im Verlauf|durante la prueba|pendant la mesure|测试过程
+без игры|no game|ohne Spiel|sin juego|sans jeu|无游戏
+У выбранных замеров нет общих датчиков.|These runs have no sensors in common.|Diese Messungen haben keinen Sensor gemeinsam.|Estas pruebas no comparten sensores.|Ces mesures n’ont aucun capteur commun.|所选记录没有共同的传感器。
+сейчас|now|jetzt|ahora|maintenant|现在
+Жду датчики|Waiting for sensors|Warte auf Sensoren|Esperando sensores|En attente des capteurs|等待传感器
+Замер температур готов|Temperature run finished|Temperaturmessung fertig|Prueba de temperatura terminada|Mesure de température terminée|温度测试完成
+Замер не записан|The run was not saved|Messung nicht gespeichert|La prueba no se guardó|Mesure non enregistrée|测试未保存
+Ни один датчик температуры не ответил.|No temperature sensor answered.|Kein Temperatursensor hat geantwortet.|Ningún sensor de temperatura respondió.|Aucun capteur de température n’a répondu.|没有温度传感器响应。
+Процессор нагрелся до {}°|Processor is at {}°|Prozessor ist {}° heiß|El procesador está a {}°|Processeur à {}°|处理器温度已达 {}°
+Проверьте кулер и пыль.|Check the cooler and clear any dust.|Prüfen Sie Kühler und Staub.|Revisa el disipador y el polvo.|Vérifiez le ventirad et la poussière.|请检查散热器和灰尘。
+Накопитель нагрелся до {}°|Drive is at {}°|Laufwerk ist {}° heiß|La unidad está a {}°|Disque à {}°|硬盘温度已达 {}°
+Горячий накопитель замедляется. Проверьте, продувается ли он.|A hot drive slows down. Check that air reaches it.|Heiße Laufwerke werden langsamer. Prüfen Sie den Luftstrom.|Una unidad caliente va más lenta. Comprueba que le llegue aire.|Un disque chaud ralentit. Vérifiez qu’il est ventilé.|硬盘过热会降速，请检查通风。
+Всё сам: проверяет, скачивает и|Fully automatic: checks, downloads and|Ganz von selbst: prüft, lädt und startet neu,|Todo solo: busca, descarga y se reinicia|Tout seul : vérifie, télécharge et redémarre|全自动：检查、下载并重启，
+перезапускается, когда нет ни игры, ни записи|restarts when no game or recording is on|wenn weder Spiel noch Aufnahme läuft und|cuando no hay juego ni grabación y nadie|quand il n’y a ni jeu ni enregistrement et|仅在没有游戏和录制、
+и за компьютером пять минут никого.|and nobody has used the PC for five minutes.|fünf Minuten niemand am PC war.|ha usado el PC en cinco minutos.|personne devant le PC depuis cinq minutes.|且五分钟无人操作电脑时进行。
+Сообщит о новой версии и подождёт,|Tells you about a new version and waits|Meldet eine neue Version und wartet,|Avisa de una versión nueva y espera|Signale une nouvelle version et attend|发现新版本时通知您，
+пока вы нажмёте кнопку ниже.|until you press the button below.|bis Sie unten auf die Taste drücken.|a que pulses el botón de abajo.|que vous appuyiez ci-dessous.|等待您点击下方按钮。
+Включится сам, когда вы отойдёте от компьютера.|It switches on by itself once you step away from the PC.|Startet von selbst, sobald Sie vom PC weg sind.|Se activará solo cuando te alejes del PC.|Active tout seul quand vous quitterez le PC.|您离开电脑后会自动启用。
+«Откат» обновился|Otkat updated|Otkat wurde aktualisiert|Otkat se actualizó|Otkat est à jour|Otkat 已更新
+Теперь версия {}.|Now version {}.|Jetzt Version {}.|Ahora es la versión {}.|Version actuelle : {}.|当前版本 {}。

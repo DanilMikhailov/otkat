@@ -68,7 +68,10 @@ temperature and voltage where your hardware reports them. Choose what to show, w
   the game.
 - **Benchmark runs.** **Alt+F7** starts and stops a run. Compare two of them on one graph to see what a settings
   change really did. Results also go to a CSV file.
-- **Heat warning** when the graphics card stays above the temperature you set.
+- **Temperatures.** Live graphs in the panel and over the game for the graphics card, its hot spot and memory, the
+  processor, the drive and the motherboard. Record a temperature run and compare two of them, and set a heat warning for
+  each part. Processor temperature needs the free
+  [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) with its web server turned on.
 - **FPS limit** through the Intel or AMD driver.
 
 <br clear="right">
@@ -104,15 +107,15 @@ Drag the slider from air (1.00) through glass (1.52) to diamond (2.42), or switc
 
 All settings are in one list behind the gear icon. Every key can be changed. NVIDIA App uses some of the same ones, so change them in one of the two if they clash.
 
-Otkat updates itself from this repository. A new version starts working the next time you launch the program, so it never
-interrupts a game. You can turn this off in the settings.
+Otkat updates itself from this repository. It downloads a new version on its own and restarts into it once no game or
+recording is running and nobody has touched the PC for five minutes. You can turn this off in the settings.
 
 ## Languages
 
 English, Deutsch, Español, Français, 中文 and Русский. Otkat starts in the language of your Windows, and you can switch in
 the settings. Only the comments in `otkat.ini` and the log stay in Russian.
 
-Translations live in [`src/words.txt`](src/words.txt), one phrase per line and one column per language. Corrections and new
+Translations live in [`src/words.txt`](src/words.txt) and [`src/words_heat.txt`](src/words_heat.txt), one phrase per line and one column per language. Corrections and new
 languages are welcome.
 
 ## Good to know
