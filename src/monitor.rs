@@ -9,12 +9,12 @@ use crate::{
     canvas::{Canvas, Hold, LEADING, RED, Rect, TRAILING, composed, stay_on_top},
     clock,
     config::Config,
-    current, fail, folder,
+    current, driver, fail, folder,
     frames::{self, Pace},
     game,
     heat::{self, SENSORS, Trace},
     lhm::{self, Volt},
-    log, note,
+    log, note, others,
     ring::SEC,
     sensors::{Sensors, Values},
     store,
@@ -283,6 +283,7 @@ unsafe fn poll(owner: Weak<()>) -> Result<()> {
     *HARDWARE.lock().unwrap() = Default::default();
     let (mut sensors, mut seen, mut reads) = (Sensors::new()?, BTreeSet::new(), 0);
     let (mut volts, mut asked) = (lhm::read(), now());
+    let mut own = driver::Reader::default();
     loop {
         thread::sleep(Duration::from_secs(1)); // нагрузка и скорости — это разница между двумя замерами
         if owner.strong_count() == 0 {
@@ -293,6 +294,13 @@ unsafe fn poll(owner: Weak<()>) -> Result<()> {
             (volts, asked) = (lhm::read(), now()); // его могли запустить позже нас
         }
         values.extend(lhm::metrics(volts.as_deref().unwrap_or_default()));
+        // Температура процессора: свой датчик, а без него — любая программа, у которой она есть.
+        let cpu = own.cpu().map(|v| ("свой датчик", v));
+        let cpu = cpu.or_else(|| Some(("LibreHardwareMonitor", *values.get("cpu_temp")?))).or_else(others::cpu);
+        if let Some((who, degrees)) = cpu {
+            values.insert("cpu_temp", degrees);
+            log(format!("Температура процессора: {who}"));
+        }
         VOLTS.lock().unwrap().clone_from(&volts);
         if let Some(m) = &mut *MEASURE.lock().unwrap() {
             for (name, value) in &values {
@@ -310,6 +318,11 @@ unsafe fn poll(owner: Weak<()>) -> Result<()> {
                 known.filter(|id| !seen.contains(id) && !matches!(*id, "cores" | "time" | "temp_graph")).collect();
             if reads == 3 {
                 log(format!("Нет датчиков: {absent:?}"));
+                if absent.contains("cpu_temp") && driver::on() {
+                    log("Служба датчика процессора установлена, но температуры от неё нет".into());
+                }
+                let warm = heat::SENSORS.iter().filter_map(|s| Some(format!("{} {:.0}", s.id, reading(s.id)?)));
+                log(format!("Температуры: {}", warm.collect::<Vec<_>>().join(", ")));
             }
             *ABSENT.lock().unwrap() = absent;
         }
