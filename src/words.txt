@@ -1,0 +1,446 @@
+Откат|Otkat|Otkat|Otkat|Otkat|Otkat
+Откаты|Otkat|Otkat|Otkat|Otkat|Otkat
+как в Windows|same as Windows|wie in Windows|como en Windows|comme Windows|跟随 Windows
+Язык|Language|Sprache|Idioma|Langue|语言
+Экран|Screen|Bildschirm|Pantalla|Écran|屏幕
+Экраны|Screens|Bildschirme|Pantallas|Écrans|屏幕
+Экран {}|Screen {}|Bildschirm {}|Pantalla {}|Écran {}|屏幕 {}
+Экран {}, {}|Screen {}, {}|Bildschirm {}, {}|Pantalla {}, {}|Écran {}, {}|屏幕 {}，{}
+экран|screen|Bildschirm|pantalla|écran|屏幕
+запись|recording|Aufnahme|grabación|enregistrement|录像
+фрагмент|clip|Ausschnitt|fragmento|extrait|片段
+Замеры.csv|Benchmarks.csv|Messungen.csv|Mediciones.csv|Mesures.csv|测试.csv
+Звук|Sound|Ton|Sonido|Son|声音
+Микрофон|Microphone|Mikrofon|Micrófono|Micro|麦克风
+Микрофон 2|Microphone 2|Mikrofon 2|Micrófono 2|Micro 2|麦克风 2
+Микрофон 3|Microphone 3|Mikrofon 3|Micrófono 3|Micro 3|麦克风 3
+Компьютер|Computer|Computer|Ordenador|Ordinateur|电脑
+Всё вместе|Everything|Alles zusammen|Todo junto|Tout ensemble|全部混合
+Видео|Video|Video|Vídeo|Vidéo|视频
+Другие настройки|More settings|Mehr Optionen|Más ajustes|Plus d’options|更多设置
+Панель|Panel|Panel|Panel|Panneau|面板
+Мониторинг|Overlay|Overlay|Monitor|Moniteur|性能监控
+Что показывать|What to show|Anzeigen|Qué mostrar|Afficher|显示内容
+Напряжения|Voltages|Spannungen|Voltajes|Tensions|电压
+Игры|Games|Spiele|Juegos|Jeux|游戏
+Клавиши|Hotkeys|Tasten|Teclas|Raccourcis|快捷键
+Файлы|Files|Dateien|Archivos|Fichiers|文件
+Сжатие для чатов|Shrink for chat|Für Chats|Para chats|Pour les chats|压缩分享
+Источник звука|Sound source|Tonquelle|Fuente de sonido|Source sonore|声音来源
+Обновление|Updates|Updates|Actualización|Mises à jour|更新
+Ролики|Clips|Clips|Clips|Clips|视频
+Ролик|Clip|Clip|Clip|Clip|视频
+Настройки игры|Game settings|Spieleinstellungen|Ajustes del juego|Réglages du jeu|游戏设置
+Замеры FPS|FPS runs|FPS-Messungen|Pruebas de FPS|Mesures FPS|帧率测试
+слева вверху|top left|oben links|arriba izq.|en haut à g.|左上
+вверху|top|oben|arriba|en haut|上方
+справа вверху|top right|oben rechts|arriba der.|en haut à dr.|右上
+справа внизу|bottom right|unten rechts|abajo der.|en bas à dr.|右下
+внизу|bottom|unten|abajo|en bas|下方
+слева внизу|bottom left|unten links|abajo izq.|en bas à g.|左下
+голубой|sky blue|hellblau|celeste|bleu ciel|天蓝
+зелёный|green|grün|verde|vert|绿色
+жёлтый|yellow|gelb|amarillo|jaune|黄色
+оранжевый|orange|orange|naranja|orange|橙色
+розовый|pink|rosa|rosa|rose|粉色
+белый|white|weiß|blanco|blanc|白色
+≈ {} памяти|≈ {} of memory|≈ {} Speicher|≈ {} de memoria|≈ {} de mémoire|约 {} 内存
+Длина повтора|Replay length|Replay-Länge|Duración|Durée du replay|回放时长
+Качество|Quality|Qualität|Calidad|Qualité|画质
+{} Мбит/с|{} Mbit/s|{} Mbit/s|{} Mbit/s|{} Mbit/s|{} Mbit/s
+Кадров в секунду|Frames per second|Bilder/Sekunde|Fotogramas/s|Images/seconde|每秒帧数
+Кадров в секунду: {}|Frames per second: {}|Bilder/Sekunde: {}|Fotogramas/s: {}|Images/seconde : {}|每秒帧数：{}
+Можно включить несколько сразу.|You can turn on several at once.|Mehrere gleichzeitig sind möglich.|Puedes activar varios a la vez.|Plusieurs à la fois, c’est possible.|可以同时开启多个。
+как у экрана|as the screen|wie Bildschirm|como pantalla|comme l’écran|与屏幕相同
+Запускать вместе с Windows|Start with Windows|Mit Windows starten|Iniciar con Windows|Lancer avec Windows|随 Windows 启动
+Короткий повтор|Short replay|Kurzes Replay|Repetición corta|Replay court|短回放
+Высота видео|Video height|Videohöhe|Altura de vídeo|Hauteur vidéo|视频高度
+закреплена|pinned|angeheftet|fijado|épinglé|已固定
+включён|on|an|activado|activé|开启
+выключен|off|aus|desactivado|désactivé|关闭
+съёмка только в игре|only in games|nur im Spiel|solo en juegos|en jeu seulement|仅游戏中录制
+съёмка всегда|always recording|immer aktiv|siempre|toujours actif|始终录制
+до {} МБ|up to {} MB|bis {} MB|hasta {} MB|jusqu’à {} Mo|不超过 {} MB
+готово|ready|bereit|listo|prêt|已就绪
+жидкое|liquid|flüssig|líquido|liquide|液态
+матовое|matte|matt|mate|mat|磨砂
+Закрепить на экране|Pin to screen|Anheften|Fijar en pantalla|Épingler à l’écran|固定在屏幕上
+Не закроется, когда вы вернётесь в игру.|Stays open when you return to the game.|Bleibt offen, wenn Sie weiterspielen.|No se cierra al volver al juego.|Reste ouvert quand vous revenez au jeu.|返回游戏时不会关闭。
+Открыть и закрыть|Open and close|Öffnen/schließen|Abrir y cerrar|Ouvrir, fermer|打开和关闭
+Стекло|Glass|Glas|Cristal|Verre|玻璃
+Размер|Size|Größe|Tamaño|Taille|大小
+Двигайте панель мышью за пустое место,|Drag the panel by any empty spot,|Ziehen Sie das Panel an einer freien Stelle,|Arrastra el panel desde un hueco vacío;|Déplacez le panneau par une zone vide,|用鼠标拖动面板的空白处即可移动，
+она запомнит, где стояла.|and it will remember its place.|es merkt sich seinen Platz.|recordará su posición.|il se souviendra de sa place.|它会记住位置。
+Вернуть на обычное место|Reset position|Position zurücksetzen|Restablecer posición|Position par défaut|恢复默认位置
+{}: нет датчика|{}: no sensor|{}: kein Sensor|{}: sin sensor|{} : pas de capteur|{}：无传感器
+Эта версия|This version|Diese Version|Esta versión|Cette version|当前版本
+Перезапустить сейчас|Restart now|Jetzt neu starten|Reiniciar ahora|Redémarrer maintenant|立即重启
+Откуда брать|Source|Quelle|Origen|Source|来源
+Одно место на все ваши компьютеры: общая|One place for all your computers: a shared|Ein Ort für alle Ihre Computer: Ordner oder|Un sitio para todos tus equipos: una carpeta|Un seul endroit pour tous vos PC : dossier|所有电脑共用一个位置：
+папка или ссылка, где лежит otkat.exe.|folder or a link to otkat.exe.|Link, unter dem otkat.exe liegt.|compartida o un enlace a otkat.exe.|partagé ou lien vers otkat.exe.|存放 otkat.exe 的共享文件夹或链接。
+Обновляться с GitHub|Update from GitHub|Updates von GitHub|Actualizar desde GitHub|Mises à jour GitHub|从 GitHub 更新
+Выбрать общую папку|Choose a shared folder|Freigegebenen Ordner wählen|Elegir carpeta compartida|Choisir un dossier partagé|选择共享文件夹
+Вставить скопированную ссылку|Paste the copied link|Kopierten Link einfügen|Pegar el enlace copiado|Coller le lien copié|粘贴已复制的链接
+Не обновлять|Don’t update|Nicht aktualisieren|No actualizar|Ne pas mettre à jour|不更新
+Ставить без вопросов|Install without asking|Ohne Rückfrage|Instalar sin preguntar|Installer sans demander|自动安装
+Заработает при следующем запуске, поэтому|Takes effect at the next start, so it won’t|Gilt ab dem nächsten Start und unterbricht|Se aplica en el próximo inicio, así que no|Actif au prochain lancement : ni le jeu|下次启动时生效，
+ни игру, ни запись не прервёт.|interrupt a game or a recording.|weder Spiel noch Aufnahme.|interrumpe el juego ni la grabación.|ni l’enregistrement ne sont interrompus.|不会打断游戏或录制。
+Проверить и поставить|Check and install|Prüfen und installieren|Buscar e instalar|Vérifier et installer|检查并安装
+Снимать только в игре|Record only in games|Nur im Spiel aufnehmen|Grabar solo en juegos|Seulement en jeu|仅在游戏中录制
+Вне игры не тратит ни батарею, ни память.|Outside games it uses no battery or memory.|Sonst kein Akku- und Speicherverbrauch.|Fuera del juego no gasta batería ni memoria.|Hors jeu : ni batterie, ni mémoire.|游戏之外不占用电量和内存。
+Сейчас игры не видно.|No game is running.|Gerade läuft kein Spiel.|No hay ningún juego abierto.|Aucun jeu en cours.|当前没有运行游戏。
+Сейчас идёт: {}|Running now: {}|Läuft gerade: {}|En marcha: {}|En cours : {}|正在运行：{}
+Свои настройки у игры|Per-game settings|Eigene Einstellungen je Spiel|Ajustes por juego|Réglages par jeu|单个游戏设置
+как обычно|as usual|wie sonst|lo habitual|par défaut|默认
+изменено: {}|changed: {}|geändert: {}|cambios: {}|modifiés : {}|已修改：{}
+Добавить {}|Add {}|{} hinzufügen|Añadir {}|Ajouter {}|添加 {}
+Качество, звук и мониторинг только для неё.|Quality, sound and overlay for that game only.|Qualität, Ton und Overlay nur dafür.|Calidad, sonido y monitor solo para él.|Qualité, son et moniteur rien que pour lui.|画质、声音和监控只对该游戏生效。
+Запустите игру, и её можно будет добавить.|Start a game, and you can add it here.|Starten Sie ein Spiel, um es hinzuzufügen.|Abre un juego y podrás añadirlo aquí.|Lancez un jeu pour pouvoir l’ajouter.|启动游戏后即可在此添加。
+Что считать игрой|What counts as a game|Was als Spiel gilt|Qué se considera un juego|Ce qui compte comme un jeu|哪些算作游戏
+Любая программа во весь экран, кроме|Any fullscreen program except browsers|Jedes Vollbildprogramm außer Browsern|Todo programa a pantalla completa, salvo|Tout programme en plein écran, sauf les|除浏览器和播放器外的所有全屏程序。
+браузеров и плееров. Ошибку поправьте здесь.|and players. Fix any mistakes here.|und Playern. Fehler hier korrigieren.|navegadores y reproductores. Corrige aquí.|navigateurs et lecteurs. À corriger ici.|如有误判，请在此更正。
+Полный повтор|Full replay|Volles Replay|Repetición|Replay complet|完整回放
+Запись: старт и стоп|Record: start, stop|Aufnahme an/aus|Grabar: sí/no|Enregistrer|开始/停止录制
+Метка|Mark|Marke|Marca|Repère|标记
+Метка {}|Mark {}|Marke {}|Marca {}|Repère {}|标记 {}
+Замер FPS|FPS run|FPS-Messung|Prueba de FPS|Mesure FPS|帧率测试
+Щёлкните по строке и нажмите новые клавиши.|Click a row and press the new keys.|Zeile anklicken und neue Tasten drücken.|Haz clic en una fila y pulsa las teclas.|Cliquez sur une ligne, puis tapez les touches.|点击一行，然后按下新的按键。
+Esc — отмена, Backspace — убрать клавишу.|Esc cancels, Backspace removes the key.|Esc bricht ab, Backspace entfernt die Taste.|Esc cancela, Backspace quita la tecla.|Esc annule, Retour arrière efface.|Esc 取消，Backspace 清除按键。
+нажмите клавиши|press the keys|Tasten drücken|pulsa las teclas|tapez les touches|请按键
+сколько есть|no limit|unbegrenzt|sin límite|illimitée|不限
+Сжатие видео|Video codec|Videocodec|Códec de vídeo|Codec vidéo|视频编码
+HEVC и AV1 чётче при том же размере файла,|HEVC and AV1 look sharper at the same size,|HEVC und AV1: schärfer bei gleicher Größe,|HEVC y AV1: más nitidez con igual tamaño,|HEVC et AV1 : plus nets à taille égale,|同样大小下 HEVC 和 AV1 更清晰，
+но открывают их не все плееры и чаты.|but not every player or chat can open them.|aber nicht überall abspielbar.|pero no todos los programas los abren.|mais pas lisibles partout.|但并非所有播放器和聊天软件都支持。
+Место на диске|Disk space|Speicherplatz|Espacio en disco|Espace disque|空间上限
+Место|Position|Position|Posición|Position|位置
+Старые повторы сверх этого удалятся насовсем.|Older replays over this are deleted for good.|Ältere Replays darüber: endgültig gelöscht.|Lo que exceda se borra para siempre.|Au-delà, les vieux replays sont supprimés.|超出时旧回放将被永久删除。
+Записи, фрагменты и всё, что вы переименовали,|Recordings, pieces and anything you renamed|Aufnahmen, Ausschnitte und Umbenanntes|Las grabaciones, los fragmentos y lo que|Enregistrements, extraits et clips renommés|录像、片段和您重命名过的文件
+останутся.|will stay.|bleiben erhalten.|hayas renombrado se conservan.|sont conservés.|会保留。
+Название игры в имени файла|Game name in the file name|Spielname im Dateinamen|Nombre del juego en archivo|Nom du jeu dans le fichier|文件名包含游戏名
+Своя папка для каждой игры|A folder for each game|Ein Ordner pro Spiel|Una carpeta por juego|Un dossier par jeu|每个游戏单独文件夹
+Куда сохранять|Save to|Speichern unter|Guardar en|Enregistrer dans|保存位置
+Выбрать другую папку|Choose another folder|Anderen Ordner wählen|Elegir otra carpeta|Choisir un autre dossier|选择其他文件夹
+Вернуть папку «Откаты»|Use the default folder|Standardordner verwenden|Usar la carpeta habitual|Dossier par défaut|恢复默认文件夹
+Открыть папку|Open the folder|Ordner öffnen|Abrir la carpeta|Ouvrir le dossier|打开文件夹
+Размер ролика|Clip size|Clip-Größe|Tamaño del clip|Taille du clip|视频大小
+Discord без подписки принимает до 20 МБ.|Discord takes up to 20 MB without a subscription.|Discord ohne Abo nimmt bis zu 20 MB an.|Discord sin suscripción admite hasta 20 MB.|Discord sans abonnement accepte 20 Mo.|未订阅的 Discord 最多接受 20 MB。
+Сразу сжимать каждый повтор|Shrink every replay|Jedes Replay verkleinern|Reducir cada repetición|Réduire chaque replay|自动压缩每个回放
+Полный ролик тоже остаётся.|The full clip is kept too.|Der volle Clip bleibt erhalten.|El clip completo también se conserva.|Le clip complet est conservé aussi.|完整视频也会保留。
+Сжать последний ролик|Shrink the last clip|Letzten Clip verkleinern|Reducir el último clip|Réduire le dernier clip|压缩最近的视频
+Потом его можно вставить в чат: Ctrl+V.|Then paste it into a chat with Ctrl+V.|Danach im Chat einfügen: Strg+V.|Después pégalo en un chat: Ctrl+V.|Collez-le ensuite dans un chat : Ctrl+V.|然后可在聊天中粘贴：Ctrl+V。
+молчать|never|nie|nunca|jamais|从不
+от {}°|from {}°|ab {}°|desde {}°|dès {}°|{}° 起
+Показывать поверх игры|Show over the game|Über dem Spiel zeigen|Mostrar sobre el juego|Afficher sur le jeu|在游戏上显示
+Клавиша|Hotkey|Taste|Tecla|Raccourci|快捷键
+{} из {}|{} of {}|{} von {}|{} de {}|{} sur {}|{} / {}
+О перегреве|Heat warning|Hitzewarnung|Aviso de calor|Alerte chaleur|过热提醒
+Предупредит в игре, если видеокарта горячее.|Warns you in a game if the card gets hotter.|Warnt im Spiel, wenn die Karte heißer wird.|Avisa en el juego si la gráfica se calienta.|Prévient en jeu si la carte dépasse ce seuil.|游戏中显卡超过此温度时提醒。
+FPS пока приблизительный: это кадры экрана.|FPS is approximate: these are screen frames.|FPS nur ungefähr: gezählt am Bildschirm.|FPS aproximados: son los de la pantalla.|FPS approximatifs : ceux de l’écran.|目前帧率为近似值：按屏幕计算。
+Разрешить точный FPS|Allow exact FPS|Genaue FPS erlauben|Permitir FPS exactos|Autoriser les FPS exacts|允许精确帧率
+Точного FPS нет: похоже, мешает античит игры.|No exact FPS: the game’s anticheat blocks it.|Keine genauen FPS: wohl wegen Anti-Cheat.|Sin FPS exactos: lo impide el antitrampas.|Pas de FPS exacts : l’anti-triche bloque.|没有精确帧率：可能被反作弊阻止。
+Перезапустите её, не закрывая «Откат».|Restart the game with Otkat still open.|Spiel neu starten, Otkat offen lassen.|Reinicia el juego sin cerrar Otkat.|Relancez le jeu sans fermer Otkat.|请保持 Otkat 运行并重启游戏。
+столбиком|column|Spalte|en columna|en colonne|纵向
+в строку|one row|Zeile|en línea|en ligne|横向
+нет|none|keine|no|aucun|无
+свой|custom|eigene|propio|perso|自定义
+своё|custom|eigener|propio|perso|自定义
+Вид|Look|Aussehen|Aspecto|Apparence|外观
+Показатели|Layout|Anordnung|Disposición|Disposition|排列
+Пока открыта эта страница, его можно|While this page is open, you can|Solange diese Seite offen ist, lässt es|Mientras esta página esté abierta,|Tant que cette page est ouverte,|打开此页面时，
+перетащить мышью.|drag it with the mouse.|sich mit der Maus verschieben.|puedes arrastrarlo con el ratón.|il se déplace à la souris.|可用鼠标拖动。
+Фон|Background|Hintergrund|Fondo|Fond|背景
+Цвет|Color|Farbe|Color|Couleur|颜色
+Обновлять|Refresh|Aktualisieren|Actualizar|Actualiser|刷新
+{} раз/с|{} times/s|{}×/s|{} veces/s|{} fois/s|{} 次/秒
+Только пока идёт игра|Only while a game runs|Nur während des Spiels|Solo durante el juego|Seulement pendant le jeu|仅在游戏运行时
+Виден в роликах|Visible in clips|In Clips sichtbar|Visible en los clips|Visible dans les clips|在视频中可见
+Предел FPS в играх|FPS limit in games|FPS-Limit in Spielen|Límite de FPS en juegos|Limite de FPS en jeu|游戏帧率上限
+Предел|Limit|Limit|Límite|Limite|上限
+Его держит драйвер, даже без этой программы.|The driver keeps it, even without this program.|Der Treiber hält es, auch ohne Otkat.|Lo aplica el controlador, incluso sin Otkat.|Géré par le pilote, même sans Otkat.|由驱动执行，即使不运行本程序。
+У Radeon он действует в полноэкранном режиме.|On Radeon it works in exclusive fullscreen.|Bei Radeon wirkt es nur im Vollbildmodus.|En Radeon funciona a pantalla completa.|Sur Radeon, en plein écran uniquement.|Radeon 显卡仅在全屏模式下生效。
+Замер|Benchmark run|Messung|Prueba|Mesure|测试
+Начать и закончить|Start and stop|Start und Stopp|Empezar y parar|Début et fin|开始和结束
+Средний FPS и худшие кадры запишет в файл|Saves average FPS and worst frames to a file|Speichert FPS und schlechteste Frames in|Guarda los FPS medios y los peores en|Enregistre les FPS moyens et les pires dans|将平均帧率和最差帧写入视频旁的
+Замеры.csv рядом с роликами.|next to your clips: Benchmarks.csv.|Messungen.csv neben den Clips.|Mediciones.csv junto a los clips.|Mesures.csv à côté des clips.|测试.csv 文件。
+сравнить|compare|vergleichen|comparar|comparer|对比
+{} МБ|{} MB|{} MB|{} MB|{} Mo|{} MB
+{} ГБ|{} GB|{} GB|{} GB|{} Go|{} GB
+только что|just now|gerade eben|ahora mismo|à l’instant|刚刚
+{} мин назад|{} min ago|vor {} Min.|hace {} min|il y a {} min|{} 分钟前
+{} ч назад|{} h ago|vor {} Std.|hace {} h|il y a {} h|{} 小时前
+{} дн. назад|{} days ago|vor {} Tagen|hace {} días|il y a {} j|{} 天前
+Здесь появятся сохранённые повторы и записи.|Saved replays and recordings will show up here.|Hier erscheinen Replays und Aufnahmen.|Aquí aparecerán tus clips guardados.|Vos replays et enregistrements seront ici.|保存的回放和录像会显示在这里。
+Этого ролика больше нет.|This clip is gone.|Diesen Clip gibt es nicht mehr.|Este clip ya no existe.|Ce clip n’existe plus.|该视频已不存在。
+Начало|Start|Anfang|Inicio|Début|起点
+Конец|End|Ende|Final|Fin|终点
+Вырезать {}|Cut {}|{} ausschneiden|Recortar {}|Couper {}|剪出 {}
+Метки|Marks|Marken|Marcas|Repères|标记
+Метка {}: {}|Mark {}: {}|Marke {}: {}|Marca {}: {}|Repère {} : {}|标记 {}：{}
+Метка выбирает кусок вокруг себя.|A mark selects the piece around it.|Eine Marke wählt das Stück um sie herum.|La marca elige el fragmento a su alrededor.|Un repère choisit le passage autour de lui.|点击标记可选中其前后的片段。
+Этот файл записан не до конца или не «Откатом»,|This file is incomplete or not made by Otkat,|Datei unvollständig oder nicht von Otkat,|El archivo está incompleto o no es de Otkat:|Fichier incomplet ou étranger à Otkat :|该文件不完整或不是由 Otkat 录制，
+вырезать из него нельзя.|so it can’t be trimmed.|Ausschneiden geht hier nicht.|no se puede recortar.|impossible de le couper.|无法剪辑。
+Имя|Name|Name|Nombre|Nom|名称
+Смотреть|Watch|Ansehen|Ver|Regarder|播放
+Показать в папке|Show in folder|Im Ordner zeigen|Mostrar en la carpeta|Afficher dans le dossier|在文件夹中显示
+Сжать для чата|Shrink for chat|Für Chat verkleinern|Reducir para chat|Réduire pour un chat|压缩以便分享
+Удалить в корзину|Move to Recycle Bin|In den Papierkorb|Enviar a la papelera|Mettre à la corbeille|移到回收站
+Настройки этой игры убраны.|These game settings are removed.|Einstellungen dieses Spiels entfernt.|Ajustes de este juego eliminados.|Réglages de ce jeu supprimés.|该游戏的设置已移除。
+Кадров|Frame rate|Bildrate|Fotogramas|Images|帧率
+{} в секунду|{} per second|{} pro Sekunde|{} por segundo|{} par seconde|每秒 {}
+без звука|no sound|ohne Ton|sin sonido|sans son|无声
+весь|everything|alles|todo|tout|全部
+только игра|game only|nur Spiel|solo el juego|jeu seul|仅游戏
+Включатся вместе с игрой. Если меняется|They turn on with the game. If the video|Gelten, sobald das Spiel läuft. Ändert sich|Se activan con el juego. Si cambia el vídeo,|Actifs avec le jeu. Si la vidéo change,|随游戏一起生效。如果视频设置改变，
+видео, накопленный повтор начнётся заново.|changes, the replay starts over.|das Video, beginnt das Replay neu.|la repetición empieza de nuevo.|le replay repart de zéro.|回放将重新开始缓存。
+Убрать настройки этой игры|Remove these settings|Diese Einstellungen entfernen|Quitar estos ajustes|Retirer ces réglages|移除该游戏的设置
+Замеров пока нет.|No runs yet.|Noch keine Messungen.|Aún no hay pruebas.|Aucune mesure pour l’instant.|暂无测试记录。
+Начните замер клавишей в игре, закончите ею же.|Press the hotkey in a game to start and stop.|Im Spiel mit der Taste starten und stoppen.|Empieza y termina con la tecla en el juego.|Lancez et arrêtez avec le raccourci en jeu.|在游戏中按快捷键开始，再按一次结束。
+Средний FPS|Average FPS|FPS im Schnitt|FPS medios|FPS moyens|平均帧率
+1 % худших|1% low|1 % Low|1 % bajo|1 % bas|1% 低帧
+0,1 % худших|0.1% low|0,1 % Low|0,1 % bajo|0,1 % bas|0.1% 低帧
+Выберите два замера|Choose two runs|Zwei Messungen wählen|Elige dos pruebas|Choisissez deux mesures|选择两次测试
+{} В|{} V|{} V|{} V|{} V|{} V
+Видеокарта|Graphics card|Grafikkarte|Gráfica|Carte graphique|显卡
+Драйвер напряжение не сообщает.|The driver doesn’t report voltage.|Der Treiber meldet keine Spannung.|El controlador no informa del voltaje.|Le pilote n’indique pas la tension.|驱动未提供电压数据。
+Ядро|Core|Kern|Núcleo|Cœur|核心
+Процессор, память, блок питания|Processor, memory, power supply|Prozessor, Speicher, Netzteil|Procesador, memoria, fuente|Processeur, mémoire, alimentation|处理器、内存、电源
+Эти напряжения видит только драйвер ядра.|Only a kernel driver can see these voltages.|Diese Werte sieht nur ein Kerneltreiber.|Solo un controlador del kernel ve esto.|Seul un pilote noyau voit ces tensions.|这些电压只有内核驱动才能读取。
+Их покажет бесплатный LibreHardwareMonitor:|The free LibreHardwareMonitor shows them:|Das freie LibreHardwareMonitor zeigt sie:|LibreHardwareMonitor, gratis, los muestra:|LibreHardwareMonitor, gratuit, les montre :|免费的 LibreHardwareMonitor 可以显示：
+запустите его и включите в меню Options →|start it and turn on, in the menu, Options →|starten und im Menü einschalten: Options →|ábrelo y activa en el menú Options →|lancez-le et activez dans le menu Options →|启动它，并在菜单中开启 Options →
+Remote Web Server → Run. Значения появятся|Remote Web Server → Run. The values appear|Remote Web Server → Run. Die Werte|Remote Web Server → Run. Los valores|Remote Web Server → Run. Les valeurs|Remote Web Server → Run。
+здесь через несколько секунд.|here in a few seconds.|erscheinen hier nach einigen Sekunden.|aparecerán aquí en unos segundos.|apparaissent ici en quelques secondes.|几秒后数值会显示在这里。
+LibreHardwareMonitor напряжений не видит.|LibreHardwareMonitor sees no voltages.|LibreHardwareMonitor sieht keine Werte.|LibreHardwareMonitor no ve voltajes.|LibreHardwareMonitor ne voit rien.|LibreHardwareMonitor 未检测到电压。
+как есть|as is|unverändert|tal cual|tel quel|原样
+Настроить|Adjust|Anpassen|Ajustar|Régler|调整
+Микрофон из Windows|Windows microphone|Windows-Mikrofon|Micrófono de Windows|Micro de Windows|Windows 默认麦克风
+Звук из Windows|Windows sound|Windows-Ton|Sonido de Windows|Son de Windows|Windows 默认声音
+Игра|Game|Spiel|Juego|Jeu|游戏
+Этот источник уже выключен.|This source is already off.|Diese Quelle ist schon aus.|Esta fuente ya está desactivada.|Cette source est déjà désactivée.|该来源已关闭。
+Уровень|Level|Pegel|Nivel|Niveau|电平
+Сейчас не пишется: не подключён или ждёт.|Not recording now: unplugged or waiting.|Nicht aktiv: getrennt oder wartet.|No se graba: desconectado o en espera.|Inactif : débranché ou en attente.|当前未录制：未连接或等待中。
+Громкость|Volume|Lautstärke|Volumen|Volume|音量
+все в оба уха|all to both ears|alle auf beide|todo a ambos|tout des 2 côtés|全部到双耳
+вход {}|input {}|Eingang {}|entrada {}|entrée {}|输入 {}
+Вход|Input|Eingang|Entrada|Entrée|输入
+Голос слышен в одном ухе? Выберите тот вход,|Voice in one ear only? Pick the input|Stimme nur auf einem Ohr? Den Eingang|¿La voz suena en un solo oído? Elige la|Voix d’un seul côté ? Choisissez l’entrée|声音只在一边？选择麦克风所接的输入，
+куда включён микрофон: он зазвучит в обоих.|your microphone is plugged into.|wählen, an dem das Mikrofon steckt.|entrada donde está el micrófono.|où le micro est branché.|即可在两边听到。
+слабое|low|schwach|bajo|faible|弱
+среднее|medium|mittel|medio|moyen|中
+сильное|high|stark|alto|fort|强
+Глушить шум|Noise gate|Rauschsperre|Quitar ruido|Couper le bruit|降噪
+Приглушает микрофон, пока вы молчите.|Quiets the microphone while you’re silent.|Dämpft das Mikrofon, wenn Sie schweigen.|Atenúa el micrófono cuando callas.|Atténue le micro quand vous vous taisez.|不说话时降低麦克风音量。
+все|all|alle|todos|tous|全部
+без тыловых|no rear|ohne hintere|sin traseros|sans arrière|不含后置
+передние|front only|nur vordere|delanteros|avant|仅前置
+моно|mono|Mono|mono|mono|单声道
+Отдельные дорожки|Separate tracks|Getrennte Spuren|Pistas separadas|Pistes séparées|独立音轨
+Компьютер и каждый микрофон — ещё и порознь.|Computer and each microphone on their own.|Computer und jedes Mikrofon auch einzeln.|El equipo y cada micrófono, por separado.|Ordinateur et chaque micro, séparément aussi.|电脑和每个麦克风另存单独音轨。
+Весь звук|All sound|Gesamter Ton|Todo el sonido|Tout le son|全部声音
+Каналы звуковой карты|Sound card channels|Kanäle der Soundkarte|Canales de la tarjeta|Canaux de la carte son|声卡声道
+Каналы|Channels|Kanäle|Canales|Canaux|声道
+Ширина стерео|Stereo width|Stereobreite|Ancho estéreo|Largeur stéréo|立体声宽度
+Действует сразу, на уже накопленное — нет.|Works at once, but not on what’s already kept.|Gilt sofort, aber nicht rückwirkend.|Se aplica ya, no a lo que está en memoria.|Effet immédiat, sauf sur ce qui est gardé.|立即生效，但不影响已缓存的内容。
+Только выбранные программы|Only chosen programs|Nur gewählte Programme|Solo programas elegidos|Seulement ces programmes|仅所选程序
+{} (не запущена)|{} (not running)|{} (läuft nicht)|{} (no abierto)|{} (non lancé)|{}（未运行）
+{} (не подключено)|{} (not connected)|{} (nicht verbunden)|{} (no conectado)|{} (non connecté)|{}（未连接）
+Пока игры нет, вместо неё пишется весь звук.|With no game running, all sound is recorded.|Ohne Spiel wird der gesamte Ton aufgenommen.|Sin juego abierto se graba todo el sonido.|Sans jeu lancé, tout le son est enregistré.|没有游戏时录制全部声音。
+Как в Windows|Same as Windows|Wie in Windows|Como en Windows|Comme Windows|跟随 Windows
+Как в Windows: {}|Same as Windows: {}|Wie in Windows: {}|Como en Windows: {}|Comme Windows : {}|跟随 Windows：{}
+Отдельно звук программы не пишется|Can’t record the program’s sound alone|Programmton nicht einzeln aufnehmbar|No se puede grabar solo ese programa|Impossible d’isoler le son du programme|无法单独录制该程序的声音
+Записываю весь звук. {}|Recording all sound. {}|Der gesamte Ton wird aufgenommen. {}|Se graba todo el sonido. {}|Tout le son est enregistré. {}|正在录制全部声音。{}
+Windows не ответила|Windows didn’t respond|Windows hat nicht geantwortet|Windows no respondió|Windows n’a pas répondu|Windows 没有响应
+Карту узнаем, когда начнётся съёмка.|The card is detected when capture starts.|Die Karte wird bei der Aufnahme erkannt.|La tarjeta se detecta al empezar a grabar.|Carte détectée au début de la capture.|开始录制后将识别声卡。
+Сейчас 1 канал, моно.|Now 1 channel, mono.|Jetzt 1 Kanal, Mono.|Ahora 1 canal, mono.|Actuellement 1 canal, mono.|当前 1 声道，单声道。
+Сейчас 2 канала: тыловых и центра нет.|Now 2 channels: no rear or center.|Jetzt 2 Kanäle: ohne hintere und Mitte.|Ahora 2 canales: sin traseros ni central.|Actuellement 2 canaux, ni arrière ni centre.|当前 2 声道：无后置和中置。
+Сейчас 6 каналов, 5.1.|Now 6 channels, 5.1.|Jetzt 6 Kanäle, 5.1.|Ahora 6 canales, 5.1.|Actuellement 6 canaux, 5.1.|当前 6 声道，5.1。
+Сейчас 8 каналов, 7.1.|Now 8 channels, 7.1.|Jetzt 8 Kanäle, 7.1.|Ahora 8 canales, 7.1.|Actuellement 8 canaux, 7.1.|当前 8 声道，7.1。
+Сейчас каналов: {}.|Channels now: {}.|Kanäle jetzt: {}.|Canales ahora: {}.|Canaux actuellement : {}.|当前声道数：{}。
+Звук не записался|Sound wasn’t recorded|Ton wurde nicht aufgenommen|No se grabó el sonido|Le son n’a pas été enregistré|声音未录制
+Ролик не переименован|Clip not renamed|Clip nicht umbenannt|No se renombró el clip|Clip non renommé|视频未重命名
+Ролик не удалён|Clip not deleted|Clip nicht gelöscht|No se eliminó el clip|Clip non supprimé|视频未删除
+Фрагмент сохранён|Piece saved|Ausschnitt gespeichert|Fragmento guardado|Extrait enregistré|片段已保存
+Фрагмент не сохранился|Piece not saved|Ausschnitt nicht gespeichert|No se guardó el fragmento|Extrait non enregistré|片段未保存
+Windows не удалила файл, код {}. Возможно, он открыт.|Windows didn’t delete the file, code {}. It may be open.|Windows hat die Datei nicht gelöscht, Code {}. Vielleicht ist sie geöffnet.|Windows no eliminó el archivo, código {}. Quizá esté abierto.|Windows n’a pas supprimé le fichier, code {}. Il est peut-être ouvert.|Windows 未能删除文件，代码 {}。文件可能正在使用。
+Этот ролик не разобрать.|This clip can’t be read.|Dieser Clip ist nicht lesbar.|No se puede leer este clip.|Ce clip est illisible.|无法读取该视频。
+В файле нет оглавления: запись оборвалась.|The file has no index: the recording was cut short.|Die Datei hat keinen Index: Die Aufnahme brach ab.|El archivo no tiene índice: la grabación se interrumpió.|Fichier sans index : l’enregistrement a été interrompu.|文件缺少索引：录制中断。
+Кусок слишком короткий.|The piece is too short.|Der Ausschnitt ist zu kurz.|El fragmento es demasiado corto.|L’extrait est trop court.|片段太短。
+Метка не поставлена|Mark not set|Marke nicht gesetzt|Marca no añadida|Repère non posé|未能添加标记
+Сохранять пока нечего|Nothing to save yet|Noch nichts zu speichern|Aún no hay nada que guardar|Rien à enregistrer pour l’instant|暂无可保存内容
+Повтор сохранён|Replay saved|Replay gespeichert|Repetición guardada|Replay enregistré|回放已保存
+Повтор сохранён не весь|Replay saved only in part|Replay nur teilweise gespeichert|Repetición guardada en parte|Replay enregistré en partie|回放仅部分保存
+Повтор не сохранился|Replay not saved|Replay nicht gespeichert|No se guardó la repetición|Replay non enregistré|回放未保存
+Запись не началась|Recording didn’t start|Aufnahme nicht gestartet|La grabación no empezó|L’enregistrement n’a pas démarré|录制未开始
+За это время не пришло ни одного кадра.|No frames arrived in that time.|In dieser Zeit kam kein einziges Bild.|No llegó ningún fotograma en ese tiempo.|Aucune image reçue pendant ce temps.|期间没有收到任何画面。
+Запись сохранена|Recording saved|Aufnahme gespeichert|Grabación guardada|Enregistrement terminé|录像已保存
+Запись сохранена не вся|Recording saved only in part|Aufnahme nur teilweise gespeichert|Grabación guardada en parte|Enregistrement incomplet|录像仅部分保存
+Запись не сохранилась|Recording not saved|Aufnahme nicht gespeichert|No se guardó la grabación|Enregistrement non sauvegardé|录像未保存
+Вне игры съёмка стоит. Снимать всегда можно в настройках, в разделе «Игры».|Capture is paused outside games. To always record, see Games in the settings.|Außerhalb von Spielen pausiert die Aufnahme. Dauerhaft geht es unter „Spiele“ in den Einstellungen.|Fuera de los juegos la captura se detiene. Para grabar siempre, ve a «Juegos» en los ajustes.|La capture est en pause hors jeu. Pour toujours capturer, voir « Jeux » dans les réglages.|游戏之外暂停录制。如需始终录制，请在设置的“游戏”中更改。
+Съёмка экрана только началась.|Screen capture has only just started.|Die Bildschirmaufnahme hat gerade erst begonnen.|La captura acaba de empezar.|La capture vient de commencer.|屏幕录制刚刚开始。
+Съёмка экрана ещё запускается.|Screen capture is still starting.|Die Bildschirmaufnahme startet noch.|La captura aún se está iniciando.|La capture démarre encore.|屏幕录制仍在启动。
+Экран не снимается|Screen isn’t captured|Keine Bildschirmaufnahme|No se captura la pantalla|L’écran n’est pas capturé|屏幕未录制
+Экран не снимается. {}|The screen isn’t being captured. {}|Der Bildschirm wird nicht aufgenommen. {}|No se está capturando la pantalla. {}|L’écran n’est pas capturé. {}|屏幕未在录制。{}
+На диске почти не осталось места.|The disk is almost full.|Der Datenträger ist fast voll.|El disco está casi lleno.|Le disque est presque plein.|磁盘空间即将用完。
+Источник кадров|Frame source|Bildquelle|Fuente de fotogramas|Source des images|帧数据源
+Точный FPS разрешён|Exact FPS allowed|Genaue FPS erlaubt|FPS exactos permitidos|FPS exacts autorisés|已允许精确帧率
+Теперь выйдите из Windows и войдите снова.|Now sign out of Windows and sign back in.|Melden Sie sich jetzt bei Windows ab und wieder an.|Ahora cierra la sesión de Windows y vuelve a entrar.|Fermez maintenant la session Windows, puis rouvrez-la.|请注销 Windows 后重新登录。
+Разрешить не получилось|Couldn’t allow it|Erlauben fehlgeschlagen|No se pudo permitir|Autorisation impossible|授权失败
+Программа уже запущена, её значок — у часов.|Otkat is already running. Its icon is by the clock.|Otkat läuft bereits. Das Symbol ist neben der Uhr.|Otkat ya está abierto. Su icono está junto al reloj.|Otkat est déjà lancé. Son icône est près de l’horloge.|程序已在运行，图标位于时钟旁。
+{} — сохранить последние {}, {} — начать запись.|{} saves the last {}, {} starts recording.|{} speichert die letzten {}, {} startet die Aufnahme.|{} guarda los últimos {}, {} empieza a grabar.|{} enregistre les dernières {}, {} lance l’enregistrement.|{} 保存最近 {}，{} 开始录制。
+Щёлкните по этому значку, чтобы открыть панель.|Click this icon to open the panel.|Klicken Sie auf dieses Symbol, um das Panel zu öffnen.|Haz clic en este icono para abrir el panel.|Cliquez sur cette icône pour ouvrir le panneau.|点击此图标打开面板。
+Панель открывают {} и щелчок по этому значку.|{} or a click on this icon opens the panel.|{} oder ein Klick auf dieses Symbol öffnet das Panel.|{} o un clic en este icono abre el panel.|{} ou un clic sur cette icône ouvre le panneau.|按 {} 或点击此图标打开面板。
+Откат запущен|Otkat is running|Otkat läuft|Otkat está en marcha|Otkat est lancé|Otkat 已启动
+Звука в записи не будет|There will be no sound|Aufnahme ohne Ton|No habrá sonido|Il n’y aura pas de son|录制将没有声音
+В буфере нет подходящей ссылки|No suitable link on the clipboard|Kein passender Link in der Zwischenablage|No hay un enlace válido copiado|Aucun lien valable dans le presse-papiers|剪贴板中没有合适的链接
+Скопируйте https-ссылку на otkat.exe.|Copy an https link to otkat.exe.|Kopieren Sie einen https-Link zu otkat.exe.|Copia un enlace https a otkat.exe.|Copiez un lien https vers otkat.exe.|请复制指向 otkat.exe 的 https 链接。
+Автозапуск не изменился|Autostart wasn’t changed|Autostart nicht geändert|No se cambió el inicio automático|Démarrage auto non modifié|自动启动未更改
+Ограничение не изменилось|The limit wasn’t changed|Limit nicht geändert|No se cambió el límite|Limite non modifiée|上限未更改
+Драйвер видеокарты его не принял.|The graphics driver rejected it.|Der Grafiktreiber hat es abgelehnt.|El controlador gráfico lo rechazó.|Le pilote graphique l’a refusée.|显卡驱动拒绝了该设置。
+Панель не открылась|The panel didn’t open|Panel nicht geöffnet|El panel no se abrió|Le panneau ne s’est pas ouvert|面板未能打开
+Настройки есть в меню по правой кнопке. {}|The right-click menu has the settings too. {}|Die Einstellungen gibt es auch im Rechtsklickmenü. {}|Los ajustes también están en el menú del botón derecho. {}|Les réglages sont aussi dans le menu du clic droit. {}|右键菜单中也有设置。{}
+Откат: жду игру|Otkat: waiting for a game|Otkat: wartet auf ein Spiel|Otkat: esperando un juego|Otkat : en attente d’un jeu|Otkat：等待游戏
+Съёмка включится сама|Capture will start by itself|Die Aufnahme startet von selbst|La captura empezará sola|La capture démarrera seule|录制会自动开始
+Съёмка включится сама.|Capture will start by itself.|Die Aufnahme startet von selbst.|La captura empezará sola.|La capture démarrera seule.|录制会自动开始。
+Откат: запускаюсь…|Otkat: starting…|Otkat: startet…|Otkat: iniciando…|Otkat : démarrage…|Otkat：正在启动…
+Откат: экран не снимается|Otkat: screen isn’t captured|Otkat: keine Aufnahme|Otkat: sin captura|Otkat : pas de capture|Otkat：屏幕未录制
+Откат: идёт запись|Otkat: recording|Otkat: Aufnahme läuft|Otkat: grabando|Otkat : enregistrement|Otkat：正在录制
+Откат: повтор наготове|Otkat: replay ready|Otkat: Replay bereit|Otkat: repetición lista|Otkat : replay prêt|Otkat：回放就绪
+Начать запись|Start recording|Aufnahme starten|Empezar a grabar|Enregistrer|开始录制
+Остановить запись {}|Stop recording {}|Aufnahme stoppen {}|Detener grabación {}|Arrêter {}|停止录制 {}
+Сохранить последние {}|Save the last {}|Letzte {} speichern|Guardar los últimos {}|Enregistrer les dernières {}|保存最近 {}
+Сжать последний ролик до {} МБ|Shrink the last clip to {} MB|Letzten Clip auf {} MB verkleinern|Reducir el último clip a {} MB|Réduire le dernier clip à {} Mo|将最近的视频压缩到 {} MB
+Выход|Exit|Beenden|Salir|Quitter|退出
+Настройки не сохранились|Settings weren’t saved|Einstellungen nicht gespeichert|No se guardaron los ajustes|Réglages non enregistrés|设置未保存
+Клавиша не работает|A hotkey doesn’t work|Eine Taste funktioniert nicht|Una tecla no funciona|Un raccourci ne marche pas|快捷键无法使用
+Окно выбора папки не открылось|The folder window didn’t open|Ordnerauswahl nicht geöffnet|No se abrió el selector de carpetas|Le choix du dossier ne s’est pas ouvert|文件夹选择窗口未能打开
+Папку можно вписать в otkat.ini. {}|You can type the folder into otkat.ini. {}|Der Ordner lässt sich in otkat.ini eintragen. {}|Puedes escribir la carpeta en otkat.ini. {}|Vous pouvez indiquer le dossier dans otkat.ini. {}|可在 otkat.ini 中填写文件夹。{}
+{} мин|{} min|{} Min.|{} min|{} min|{} 分钟
+{} с|{} s|{} s|{} s|{} s|{} 秒
+Экран {}: {}|Screen {}: {}|Bildschirm {}: {}|Pantalla {}: {}|Écran {} : {}|屏幕 {}：{}
+Не понимаю клавишу «{}». Исправьте {} в otkat.ini.|Unknown key “{}”. Fix {} in otkat.ini.|Unbekannte Taste „{}“. Korrigieren Sie {} in otkat.ini.|Tecla desconocida «{}». Corrige {} en otkat.ini.|Touche inconnue « {} ». Corrigez {} dans otkat.ini.|无法识别按键“{}”。请修改 otkat.ini 中的 {}。
+{} уже занята. Выберите другую: Другие настройки → Клавиши.|{} is already taken. Choose another: More settings → Hotkeys.|{} ist schon belegt. Andere wählen: Mehr Optionen → Tasten.|{} ya está en uso. Elige otra: Más ajustes → Teclas.|{} est déjà pris. Changez-le : Plus d’options → Raccourcis.|{} 已被占用。请另选：更多设置 → 快捷键。
+Кадры|Frames|Bilder|Fotogramas|Images|帧
+Средний FPS за минуту|Average FPS over a minute|FPS im Schnitt, 1 Minute|FPS medios por minuto|FPS moyens sur 1 minute|一分钟平均帧率
+1 % худших кадров|1% low|1 % Low|1 % bajo|1 % bas|1% 低帧
+0,1 % худших кадров|0.1% low|0,1 % Low|0,1 % bajo|0,1 % bas|0.1% 低帧
+Время кадра и график|Frame time and graph|Frametime mit Graph|Tiempo por fotograma|Temps d’image et courbe|帧时间与曲线
+Нагрузка|Load|Auslastung|Carga|Charge|占用率
+Температура|Temperature|Temperatur|Temperatura|Température|温度
+Частота|Clock|Takt|Frecuencia|Fréquence|频率
+Мощность|Power|Leistung|Potencia|Puissance|功耗
+Напряжение|Voltage|Spannung|Voltaje|Tension|电压
+Видеопамять|Video memory|Grafikspeicher|Memoria gráfica|Mémoire vidéo|显存
+Процессор|Processor|Prozessor|Procesador|Processeur|处理器
+Ядра|Cores|Kerne|Núcleos|Cœurs|核心
+Остальное|Other|Sonstiges|Otros|Autres|其他
+Оперативная память|Memory|Arbeitsspeicher|Memoria RAM|Mémoire vive|内存
+Заряд батареи|Battery level|Akkustand|Nivel de batería|Niveau de batterie|电池电量
+Расход батареи|Battery drain|Akkuverbrauch|Consumo de batería|Conso. de batterie|电池功耗
+Температура платы|Board temperature|Mainboard-Temperatur|Temp. de la placa|Temp. carte mère|主板温度
+Напряжение памяти|Memory voltage|Speicherspannung|Voltaje de memoria|Tension mémoire|内存电压
+Линия 12 В|12 V rail|12-V-Schiene|Línea de 12 V|Ligne 12 V|12 V 供电
+Диск|Disk|Datenträger|Disco|Disque|磁盘
+Сеть|Network|Netzwerk|Red|Réseau|网络
+Часы|Clock time|Uhrzeit|Hora|Heure|时间
+Похоже, мешает античит. Перезапустите игру, не закрывая «Откат».|Anticheat seems to block it. Restart the game with Otkat still open.|Vermutlich blockiert ein Anti-Cheat. Starten Sie das Spiel neu und lassen Sie Otkat offen.|Parece que lo impide el antitrampas. Reinicia el juego sin cerrar Otkat.|L’anti-triche semble bloquer. Relancez le jeu sans fermer Otkat.|可能被反作弊阻止。请保持 Otkat 运行并重启游戏。
+Мониторинг прервался|The overlay stopped|Overlay unterbrochen|El monitor se detuvo|Moniteur interrompu|性能监控中断
+Через несколько секунд он попробует снова. {}|It will try again in a few seconds. {}|In einigen Sekunden folgt ein neuer Versuch. {}|Lo intentará de nuevo en unos segundos. {}|Nouvel essai dans quelques secondes. {}|几秒后将重试。{}
+Точного FPS пока нет|No exact FPS yet|Noch keine genauen FPS|Aún sin FPS exactos|Pas encore de FPS exacts|暂无精确帧率
+Проверьте вентиляторы и пыль или снизьте настройки графики.|Check the fans and dust, or lower the graphics settings.|Prüfen Sie Lüfter und Staub oder senken Sie die Grafikeinstellungen.|Revisa los ventiladores y el polvo, o baja los gráficos.|Vérifiez les ventilateurs et la poussière, ou baissez les graphismes.|请检查风扇和灰尘，或降低画面设置。
+Видеокарта нагрелась до {}°|Graphics card is at {}°|Grafikkarte ist {}° heiß|La gráfica está a {}°|Carte graphique à {}°|显卡温度已达 {}°
+ОЗУ|RAM|RAM|RAM|RAM|内存
+БАТ|BAT|AKKU|BAT|BAT|电池
+ПЛАТА|BOARD|BOARD|PLACA|CARTE|主板
+12 В|12 V|12 V|12 V|12 V|12 V
+ДИСК|DISK|DISK|DISCO|DISQUE|磁盘
+СЕТЬ|NET|NETZ|RED|RÉSEAU|网络
+ср {}|avg {}|Ø {}|med {}|moy {}|均 {}
+{} МГц|{} MHz|{} MHz|{} MHz|{} MHz|{} MHz
+{} Вт|{} W|{} W|{} W|{} W|{} W
+{} МБ/с|{} MB/s|{} MB/s|{} MB/s|{} Mo/s|{} MB/s
+{} Мбит|{} Mbit|{} Mbit|{} Mbit|{} Mbit|{} Mbit
+{} мс|{} ms|{} ms|{} ms|{} ms|{} ms
+Выберите показатели|Choose what to show|Anzeigen wählen|Elige qué mostrar|Choisir quoi afficher|请选择显示内容
+Замер {}|Run {}|Messung {}|Prueba {}|Mesure {}|测试 {}
+Закончить замер FPS|Finish the FPS run|FPS-Messung beenden|Terminar prueba de FPS|Terminer la mesure FPS|结束帧率测试
+Начать замер FPS|Start an FPS run|FPS-Messung starten|Empezar prueba de FPS|Lancer une mesure FPS|开始帧率测试
+Замер не начался|The run didn’t start|Messung nicht gestartet|La prueba no empezó|La mesure n’a pas démarré|测试未开始
+Нажмите клавишу замера, когда игра впереди.|Press the hotkey while the game is in front.|Drücken Sie die Taste, wenn das Spiel im Vordergrund ist.|Pulsa la tecla con el juego en primer plano.|Appuyez sur le raccourci quand le jeu est au premier plan.|请在游戏处于前台时按快捷键。
+Сначала разрешите точный FPS: Другие настройки → Мониторинг.|Allow exact FPS first: More settings → Overlay.|Erlauben Sie zuerst genaue FPS: Mehr Optionen → Overlay.|Primero permite los FPS exactos: Más ajustes → Monitor.|Autorisez d’abord les FPS exacts : Plus d’options → Moniteur.|请先允许精确帧率：更多设置 → 性能监控。
+Замер не удался|The run failed|Messung fehlgeschlagen|La prueba falló|La mesure a échoué|测试失败
+{}: не видно ни одного кадра.|{}: no frames seen.|{}: keine Bilder erkannt.|{}: no se ve ningún fotograma.|{} : aucune image détectée.|{}：未检测到任何帧。
+Средний FPS {}, 1 % — {}, 0,1 % — {}|Average FPS {}, 1% low {}, 0.1% low {}|FPS im Schnitt {}, 1 % Low {}, 0,1 % Low {}|FPS medios {}, 1 % bajo {}, 0,1 % bajo {}|FPS moyens {}, 1 % bas {}, 0,1 % bas {}|平均帧率 {}，1% 低帧 {}，0.1% 低帧 {}
+Замер готов|Run finished|Messung fertig|Prueba terminada|Mesure terminée|测试完成
+Замер готов, но не записан|Run finished but not saved|Messung fertig, aber nicht gespeichert|Prueba terminada, pero sin guardar|Mesure terminée mais non enregistrée|测试完成但未保存
+Дата|Date|Datum|Fecha|Date|日期
+Секунд|Seconds|Sekunden|Segundos|Secondes|秒数
+Самый долгий кадр, мс|Longest frame, ms|Längstes Bild, ms|Fotograma más largo, ms|Image la plus longue, ms|最长帧，ms
+GPU, МГц|GPU, MHz|GPU, MHz|GPU, MHz|GPU, MHz|GPU, MHz
+GPU, Вт|GPU, W|GPU, W|GPU, W|GPU, W|GPU, W
+CPU, МГц|CPU, MHz|CPU, MHz|CPU, MHz|CPU, MHz|CPU, MHz
+CPU, Вт|CPU, W|CPU, W|CPU, W|CPU, W|CPU, W
+FPS по ходу замера|FPS over time|FPS im Verlauf|FPS a lo largo de la prueba|FPS au fil de la mesure|帧率变化
+воздух|air|Luft|aire|air|空气
+вода|water|Wasser|agua|eau|水
+стекло|glass|Glas|cristal|verre|玻璃
+сапфир|sapphire|Saphir|zafiro|saphir|蓝宝石
+алмаз|diamond|Diamant|diamante|diamant|钻石
+Жду игру|Waiting for a game|Wartet auf Spiel|Esperando un juego|En attente d’un jeu|等待游戏
+Идёт запись|Recording|Aufnahme läuft|Grabando|Enregistrement|正在录制
+Повтор наготове|Replay ready|Replay bereit|Repetición lista|Replay prêt|回放就绪
+Запускаюсь…|Starting…|Startet…|Iniciando…|Démarrage…|正在启动…
+Сохраняю…|Saving…|Speichert…|Guardando…|Enregistrement…|正在保存…
+Пока нечего сохранять|Nothing to save yet|Noch nichts da|Nada que guardar|Rien à garder|暂无可保存内容
+Сохранить {}|Save {}|{} speichern|Guardar {}|Garder {}|保存 {}
+Остановить {}|Stop {}|Stoppen {}|Detener {}|Arrêter {}|停止 {}
+Сжимаю…|Shrinking…|Verkleinert…|Reduciendo…|Réduction…|正在压缩…
+Сжать до {} МБ|Shrink to {} MB|Auf {} MB|Reducir: {} MB|Réduire : {} Mo|压缩到 {} MB
+Последние {}|Last {}|Letzte {}|Últimos {}|Dernières {}|最近 {}
+{}, до {}|{}, up to {}|{}, bis {}|{}, hasta {}|{}, max. {}|{}，最多 {}
+устройств: {}|devices: {}|Geräte: {}|dispositivos: {}|appareils : {}|设备：{}
+Матовость|Frosting|Mattheit|Opacidad|Opacité|磨砂程度
+Преломление|Refraction|Lichtbrechung|Refracción|Réfraction|折射率
+Кадра пока нет|No picture yet|Noch kein Bild|Aún no hay imagen|Pas encore d’image|暂无画面
+У старых замеров графика нет|Older runs have no graph|Ältere Messungen haben keinen Graphen|Las pruebas antiguas no tienen gráfica|Pas de courbe pour les anciennes mesures|旧测试没有曲线
+раньше|before|vorher|antes|avant|之前
+позже|after|nachher|después|après|之后
+до {} FPS|up to {} FPS|bis {} FPS|hasta {} FPS|jusqu’à {} FPS|最高 {} FPS
+Сжимать пока нечего|Nothing to shrink yet|Noch nichts zu verkleinern|Aún no hay nada que reducir|Rien à réduire pour l’instant|暂无可压缩内容
+Сначала сохраните повтор или запись.|Save a replay or a recording first.|Speichern Sie zuerst ein Replay oder eine Aufnahme.|Guarda primero una repetición o grabación.|Enregistrez d’abord un replay ou une vidéo.|请先保存回放或录像。
+Сжатие|Shrinking|Verkleinern|Reducción|Réduction|压缩
+Ролик не сжался|Clip wasn’t shrunk|Clip nicht verkleinert|No se redujo el clip|Clip non réduit|视频压缩失败
+Готово, вставьте в чат: Ctrl+V|Done, paste it into a chat: Ctrl+V|Fertig, im Chat einfügen: Strg+V|Listo, pégalo en un chat: Ctrl+V|Prêt, collez-le dans un chat : Ctrl+V|完成，可粘贴到聊天：Ctrl+V
+Повтор сохранён и сжат|Replay saved and shrunk|Replay gespeichert und verkleinert|Repetición guardada y reducida|Replay enregistré et réduit|回放已保存并压缩
+{} — слишком долго для {} МБ. Сохраните короткий повтор.|{} is too long for {} MB. Save a short replay.|{} ist zu lang für {} MB. Speichern Sie ein kurzes Replay.|{} es demasiado para {} MB. Guarda una repetición corta.|{}, c’est trop long pour {} Mo. Enregistrez un replay court.|{} 对 {} MB 来说太长。请保存短回放。
+Не удалось уложиться в {} МБ.|Couldn’t fit it into {} MB.|Passt nicht in {} MB.|No se pudo reducir a {} MB.|Impossible de tenir dans {} Mo.|无法压缩到 {} MB 以内。
+Windows не берётся за этот ролик, причина {}.|Windows can’t process this clip, reason {}.|Windows kann diesen Clip nicht verarbeiten, Grund {}.|Windows no puede procesar este clip, motivo {}.|Windows ne peut pas traiter ce clip, raison {}.|Windows 无法处理该视频，原因 {}。
+Новее пока ничего нет.|You have the latest version.|Sie haben die neueste Version.|Tienes la última versión.|Vous avez la dernière version.|已是最新版本。
+Обновление {} готово|Update {} is ready|Update {} ist bereit|Actualización {} lista|Mise à jour {} prête|更新 {} 已就绪
+Заработает при следующем запуске «Отката».|It takes effect the next time Otkat starts.|Wirkt ab dem nächsten Start von Otkat.|Se aplicará la próxima vez que abras Otkat.|Active au prochain lancement d’Otkat.|下次启动 Otkat 时生效。
+Версия {} ждёт перезапуска.|Version {} is waiting for a restart.|Version {} wartet auf einen Neustart.|La versión {} espera un reinicio.|La version {} attend un redémarrage.|版本 {} 等待重启。
+Поставить: Другие настройки → Обновление.|To install: More settings → Updates.|Installieren: Mehr Optionen → Updates.|Para instalar: Más ajustes → Actualización.|Installer : Plus d’options → Mises à jour.|安装：更多设置 → 更新。
+Есть обновление {}|Update {} is available|Update {} verfügbar|Actualización {} disponible|Mise à jour {} disponible|有可用更新 {}
+Есть версия {}.|Version {} is available.|Version {} ist verfügbar.|La versión {} está disponible.|La version {} est disponible.|版本 {} 可用。
+Обновиться не получилось|Update failed|Update fehlgeschlagen|No se pudo actualizar|Échec de la mise à jour|更新失败
+Проверить не вышло, причина в otkat.log.|Check failed, see otkat.log for the reason.|Prüfung fehlgeschlagen, siehe otkat.log.|No se pudo comprobar: mira otkat.log.|Échec de la vérification : voir otkat.log.|检查失败，原因见 otkat.log。
+Адрес обновления непонятен|The update address isn’t valid|Die Update-Adresse ist ungültig|La dirección de actualización no es válida|L’adresse de mise à jour n’est pas valable|更新地址无效
+Файл слишком большой|The file is too large|Die Datei ist zu groß|El archivo es demasiado grande|Le fichier est trop gros|文件过大
+По этому адресу лежит не «Откат» или файл не целый|This address holds something else or a damaged file|Unter dieser Adresse liegt etwas anderes oder eine beschädigte Datei|En esa dirección hay otra cosa o un archivo dañado|Cette adresse contient autre chose ou un fichier abîmé|该地址不是 Otkat 或文件不完整
+Проверяю…|Checking…|Prüft…|Comprobando…|Vérification…|正在检查…
+Сервер ответил: {}|The server replied: {}|Antwort des Servers: {}|El servidor respondió: {}|Réponse du serveur : {}|服务器返回：{}
+Экран отключён|The screen is disconnected|Der Bildschirm ist getrennt|La pantalla está desconectada|L’écran est débranché|屏幕已断开
+Захват экрана|Screen capture|Bildschirmaufnahme|Captura de pantalla|Capture d’écran|屏幕捕获
+Видеообработка|Video processing|Videoverarbeitung|Procesado de vídeo|Traitement vidéo|视频处理
+молчит|no response|keine Antwort|no responde|ne répond pas|无响应
+событие|event|Ereignis|evento|événement|事件
+берёт кадры, но видео из них не выходит|takes frames but gives no video|nimmt Bilder an, liefert aber kein Video|recibe fotogramas, pero no da vídeo|prend des images mais ne donne pas de vidéo|接收画面但没有输出视频
+Кадр экрана|Screen frame|Bildschirmbild|Fotograma de pantalla|Image de l’écran|屏幕画面
+время кадра|frame time|Bildzeit|tiempo del fotograma|temps d’image|帧时间
+{} к/с|{} fps|{} FPS|{} fps|{} i/s|{} fps
+Экран повёрнут, а видеокарта не умеет поворачивать картинку|The screen is rotated and the graphics card can’t rotate the picture|Der Bildschirm ist gedreht, aber die Grafikkarte kann das Bild nicht drehen|La pantalla está girada y la gráfica no sabe girar la imagen|L’écran est pivoté et la carte graphique ne sait pas pivoter l’image|屏幕已旋转，但显卡无法旋转画面
+через память|via memory|über den Speicher|por memoria|via la mémoire|经由内存
+программный|software|Software|por software|logiciel|软件编码
+{} не получился|{} didn’t work|{} hat nicht geklappt|{} no funcionó|{} n’a pas marché|{} 不可用
+Видеокарта его не осилила, пишу в H.264.|Your graphics card can’t do it, recording in H.264.|Die Grafikkarte schafft es nicht, Aufnahme in H.264.|La gráfica no puede con él, se graba en H.264.|La carte graphique n’y arrive pas : enregistrement en H.264.|显卡不支持，改用 H.264 录制。
+Ни один кодер не дал видео. Подробности — в otkat.log рядом с программой.|No encoder produced video. See otkat.log next to the program for details.|Kein Encoder lieferte Video. Details stehen in otkat.log neben dem Programm.|Ningún codificador dio vídeo. Los detalles están en otkat.log, junto al programa.|Aucun encodeur n’a produit de vidéo. Détails dans otkat.log, à côté du programme.|没有编码器能输出视频。详情见程序旁的 otkat.log。
+пусто|empty|leer|vacío|vide|空
+Текстура|Texture|Textur|Textura|Texture|纹理
