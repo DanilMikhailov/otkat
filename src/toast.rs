@@ -280,16 +280,16 @@ impl Window {
         c.block(body, 13.0, SMOKE, 0.94);
         c.frame(body, 13.0, WHITE, 0.1, 1.0);
         c.clip(body);
-        // Отсвет цвета карточки, который тает от края.
-        for i in 0..12 {
-            c.block(Rect { x: body.x + i as f32 * 9.0, w: 9.0, ..body }, 0.0, color, 0.11 * (1.0 - i as f32 / 12.0));
-        }
         // Цветной край повторяет скругление карточки: это она же, только видна узкой полоской.
         let edge = |r: Rect, alpha: f32| {
             c.clip(r);
             c.block(body, 13.0, color, alpha);
             c.unclip();
         };
+        // Отсвет цвета, который тает от края.
+        for i in 0..12 {
+            edge(Rect { x: body.x + i as f32 * 9.0, w: 9.0, ..body }, 0.11 * (1.0 - i as f32 / 12.0));
+        }
         edge(Rect { w: BAR, ..body }, 1.0);
 
         // Содержимое въезжает следом, по очереди: значок, текст, картинка.

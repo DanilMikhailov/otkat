@@ -14,9 +14,15 @@ use std::{
         atomic::{AtomicBool, AtomicI64, Ordering::Relaxed},
     },
     thread,
+    time::Duration,
 };
 use windows::{
-    Win32::{Foundation::E_FAIL, Networking::WinHttp::*},
+    Win32::{
+        Foundation::E_FAIL,
+        Networking::WinHttp::*,
+        System::SystemInformation::GetTickCount,
+        UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
+    },
     core::{Error, HSTRING, PCWSTR, Result, w},
 };
 
@@ -25,6 +31,8 @@ static MARK: &str = concat!("otkat-version:", env!("CARGO_PKG_VERSION"), ";");
 /// Хранилище, где собрана эта программа: GitHub сам называет его при сборке. В собранной у себя его нет.
 pub const HOME: Option<&str> = option_env!("GITHUB_REPOSITORY");
 const LARGEST: usize = 64 << 20;
+/// Сколько миллисекунд никто не трогает мышь и клавиатуру, прежде чем перезапуститься.
+const AWAY: u32 = 5 * 60 * 1000;
 const EVERY: i64 = 6 * 60 * 60 * SEC;
 
 static BUSY: AtomicBool = AtomicBool::new(false);
@@ -108,7 +116,7 @@ pub fn check(asked: bool) {
             Ok(Some((version, true))) => {
                 note(
                     &format!("Обновление {} готово", dots(version)),
-                    "Заработает при следующем запуске «Отката».".into(),
+                    "Включится сам, когда вы отойдёте от компьютера.".into(),
                 );
                 format!("Версия {} ждёт перезапуска.", dots(version))
             }
@@ -174,12 +182,27 @@ fn replace(bytes: &[u8], again: bool) -> Result<()> {
     Ok(())
 }
 
-/// Убирает прежнюю версию: теперь она не работает и стереть её можно.
-pub fn clean() {
-    if let Ok(exe) = std::env::current_exe() {
-        let _ = fs::remove_file(exe.with_extension("old"));
-    }
+/// Убирает прежнюю версию: теперь она не работает и стереть её можно. Возвращает, была ли она.
+pub fn clean() -> bool {
     log(format!("Метка: {}", black_box(MARK)));
+    let Ok(old) = std::env::current_exe().map(|exe| exe.with_extension("old")) else { return false };
+    let was = old.exists();
+    // Прежняя могла ещё не совсем закрыться.
+    for _ in 0..20 {
+        if !old.exists() || fs::remove_file(&old).is_ok() {
+            break;
+        }
+        thread::sleep(Duration::from_millis(100));
+    }
+    was
+}
+
+/// Пора ли перезапуститься в новую версию самим: она уже на месте, спрашивать не велено,
+/// и за компьютером пять минут никого нет. Про игру и запись знает тот, кто спрашивает.
+pub fn due() -> bool {
+    let mut last = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+    let away = unsafe { GetLastInputInfo(&mut last).as_bool() && GetTickCount().wrapping_sub(last.dwTime) >= AWAY };
+    away && staged() && CONFIG.lock().unwrap().update_auto
 }
 
 pub fn staged() -> bool {
