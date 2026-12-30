@@ -16,7 +16,7 @@
   &nbsp;|&nbsp; <a href="README.ru.md">Полное описание на русском</a>
 </p>
 
-![The glass panel on the right and the performance overlay in the top left corner](otkat-github/docs/hero.webp)
+![The glass panel on the right and the performance overlay in the top left corner](docs/hero.webp)
 
 *Otkat* (Russian for "rollback") keeps the last minutes of your screen in memory. When something worth
 keeping happens, press **Alt+F10** and it is already an MP4.
@@ -36,8 +36,8 @@ keeping happens, press **Alt+F10** and it is already an MP4.
 ## Keep the good part
 
 <p align="center">
-  <img width="38%" src="otkat-github/docs/clips.webp" alt="The clip list with thumbnails">
-  <img width="38%" src="otkat-github/docs/trim.webp" alt="The clip page: a preview, a trim bar and marks">
+  <img width="38%" src="docs/clips.webp" alt="The clip list with thumbnails">
+  <img width="38%" src="docs/trim.webp" alt="The clip page: a preview, a trim bar and marks">
 </p>
 
 Press **Alt+F5** when something great happens to leave a mark. Later, open the clip list, click the mark, and
@@ -54,13 +54,13 @@ save just that piece.
 ## See how the game runs
 
 <p align="center">
-  <img width="60%" src="otkat-github/docs/overlay.webp" alt="The overlay: FPS, a frame time graph, GPU and CPU load, temperature, power">
+  <img width="60%" src="docs/overlay.webp" alt="The overlay: FPS, a frame time graph, GPU and CPU load, temperature, power">
 </p>
 
 **Alt+F6** puts FPS, 1% and 0.1% lows and a smooth frame time graph over the game, along with load, clocks, power,
 temperature and voltage where your hardware reports them. Choose what to show, where, and in what size and color.
 
-<img align="right" width="290" src="otkat-github/docs/compare.webp" alt="Two benchmark runs compared on one graph">
+<img align="right" width="290" src="docs/compare.webp" alt="Two benchmark runs compared on one graph">
 
 - **No injection.** Frame times come from Windows itself (ETW, the same source PresentMon uses). Nothing is loaded into
   the game.
@@ -77,9 +77,9 @@ The panel bends whatever is behind it, using Snell's law with slightly different
 Drag the slider from air (1.00) through glass (1.52) to diamond (2.42), or switch to matte.
 
 <p align="center">
-  <img width="32%" src="otkat-github/docs/glass.webp" alt="Glass, 1.52">
-  <img width="32%" src="otkat-github/docs/diamond.webp" alt="Diamond, 2.42">
-  <img width="32%" src="otkat-github/docs/matte.webp" alt="Matte glass on a light background">
+  <img width="32%" src="docs/glass.webp" alt="Glass, 1.52">
+  <img width="32%" src="docs/diamond.webp" alt="Diamond, 2.42">
+  <img width="32%" src="docs/matte.webp" alt="Matte glass on a light background">
 </p>
 
 ## Get started
