@@ -7,12 +7,14 @@ use crate::{
     CONFIG, FPS, MBPS, PICKING, RECORDING, SAVING, SECONDS, TRACKS,
     canvas::{CENTER, Canvas, Hold, LEADING, RED, Rect, TRAILING, composed, stay_on_top},
     clips, clock,
-    config::{Config, DIAMOND, hotkey_text},
-    frames, game, human, idle, memory,
+    config::{Config, hotkey_text},
+    frames, game, human,
+    icon::{self, Icon},
+    idle, memory,
     monitor::{PLACING, VOLTAGE, place, seat},
     names, register,
     ring::SEC,
-    settings::{Action, Kind, Page, Row, rows},
+    settings::{self, Action, Kind, Page, Row, rows},
     share::SHRINKING,
     silence, status,
     video::{self, BACKDROP, PANEL, now, open_device, texture},
@@ -56,16 +58,11 @@ const RIGHT: f32 = WIDTH - PAD - THUMB.0 + 3.0;
 const SEGMENT: f32 = 56.0;
 const HALF: f32 = (INNER - 10.0) / 2.0; // две небольшие кнопки в одну строку
 const SEGMENTS: f32 = WIDTH - PAD - 3.0 * SEGMENT;
-const FOOTER: f32 = 624.0;
 // Страницы настроек: где список начинается и кончается, левый край переключателя, выбора и клавиши.
 const TOP: f32 = 64.0;
 const BOTTOM: f32 = HEIGHT - 16.0;
 const SWITCH: f32 = WIDTH - PAD - 62.0;
 const STEPPER: f32 = WIDTH - PAD - 150.0;
-/// Известные вещества, к которым ползунок преломления слегка прилипает.
-const MATTER: [(f32, &str); 5] =
-    [(1.0, "воздух"), (1.33, "вода"), (1.52, "стекло"), (1.77, "сапфир"), (DIAMOND, "алмаз")];
-
 #[derive(Clone, Copy, PartialEq)]
 enum Part {
     Save,
@@ -79,10 +76,10 @@ enum Part {
     Screen(usize),
     Sound,
     Mic,
-    Refraction,
-    Folder,
-    More,
+    /// Внизу главной страницы — кнопки, а настройки — шестерёнка в шапке.
+    Clips,
     Exit,
+    More,
     /// Булавка: закрепить панель на экране.
     Pin,
     /// Страница настроек: заголовок, он же возврат, и строки.
@@ -90,12 +87,6 @@ enum Part {
     Line(usize),
 }
 use Part::*;
-
-impl Part {
-    fn slider(self) -> bool {
-        matches!(self, Seconds | Mbps | Refraction)
-    }
-}
 
 /// Капля стекла: где лежит и какой формы.
 struct Shape {
@@ -299,7 +290,7 @@ impl Panel {
             return Ok(false);
         }
         self.active |= foreground;
-        PLACING.store(self.page == Page::Monitor, Relaxed);
+        PLACING.store(self.page == Page::Look, Relaxed);
         VOLTAGE.store(self.page == Page::Volts, Relaxed);
         if !foreground && !self.under_mouse() {
             // Закреплённая панель, которой никто не занят, не должна отнимать видеокарту у игры.
@@ -321,7 +312,7 @@ impl Panel {
         self.stale |= replace(&mut self.exact, exact) != exact;
         // Показания датчиков меняются раз в секунду, громкость — всё время.
         let every = match self.page {
-            Page::Volts | Page::Update => SEC,
+            Page::Volts | Page::More => SEC,
             Page::Tune(..) => SEC / 10,
             _ => i64::MAX,
         };
@@ -400,29 +391,36 @@ impl Panel {
         if self.screens.len() > 1 {
             all.extend((0..self.screens.len()).map(Screen));
         }
-        all.extend([Sound, Mic, Refraction, Folder, More, Exit, Pin]);
+        all.extend([Sound, Mic, Clips, Exit, More, Pin]);
         all
+    }
+
+    /// Тянут ли этот элемент, а не нажимают.
+    fn slider(&self, part: Part) -> bool {
+        match part {
+            Line(i) => matches!(self.rows.get(i), Some(Row { kind: Kind::Slide(..), .. })),
+            part => matches!(part, Seconds | Mbps),
+        }
     }
 
     fn rect(&self, part: Part) -> Rect {
         let row = |y, h| Rect { x: PAD, y, w: INNER, h };
-        let foot = |x, w| Rect { x, y: FOOTER, w, h: 28.0 };
+        let head = |x| Rect { x, y: 21.0, w: 28.0, h: 28.0 };
         match part {
             Save => row(72.0, 52.0),
             Record => row(134.0, 52.0),
             Short => Rect { x: PAD, y: 196.0, w: HALF, h: 40.0 },
             Shrink => Rect { x: WIDTH - PAD - HALF, y: 196.0, w: HALF, h: 40.0 },
-            Seconds => row(256.0, 52.0),
-            Mbps => row(316.0, 52.0),
-            Fps => row(380.0, 36.0),
+            Seconds => row(262.0, 52.0),
+            Mbps => row(328.0, 52.0),
+            Fps => row(398.0, 36.0),
             Screen(i) => self.tile(i),
-            Sound => row(468.0, 32.0),
-            Mic => row(502.0, 32.0),
-            Refraction => row(550.0, 58.0),
-            Folder => foot(PAD, 60.0),
-            More => foot(120.0, 140.0),
-            Exit => foot(WIDTH - PAD - 60.0, 60.0),
-            Pin => Rect { x: WIDTH - PAD - 22.0, y: 22.0, w: 26.0, h: 26.0 },
+            Sound => row(494.0, 34.0),
+            Mic => row(532.0, 34.0),
+            Clips => Rect { x: PAD, y: 592.0, w: HALF, h: 46.0 },
+            Exit => Rect { x: WIDTH - PAD - HALF, y: 592.0, w: HALF, h: 46.0 },
+            More => head(WIDTH - PAD - 60.0),
+            Pin => head(WIDTH - PAD - 26.0),
             Back => Rect { x: PAD, y: 18.0, w: INNER - 40.0, h: 34.0 },
             Line(i) => self.line(i).unwrap_or(Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }),
         }
@@ -434,6 +432,8 @@ impl Panel {
         // Сколько места занимает строка и сколько оставляет под собой.
         let size = |i: usize| match self.rows[i].kind {
             Kind::Head => (30.0, 2.0),
+            Kind::Section(..) => (48.0, 5.0),
+            Kind::Slide(..) => (56.0, 6.0),
             Kind::Clip(..) => (58.0, 6.0),
             Kind::Picture(..) => (INNER * 9.0 / 16.0, 10.0),
             Kind::Range => (30.0, 4.0),
@@ -469,7 +469,7 @@ impl Panel {
         let squeeze = ((INNER - 110.0 - gaps) / self.sizes.iter().map(wide).sum::<f32>()).min(1.0);
         let right: f32 = self.sizes[i + 1..].iter().map(|s| wide(s) * squeeze + 8.0).sum();
         let w = wide(&self.sizes[i]) * squeeze;
-        Rect { x: WIDTH - PAD - right - w, y: 428.0, w, h: 30.0 }
+        Rect { x: WIDTH - PAD - right - w, y: 451.0, w, h: 30.0 }
     }
 
     /// Какие капли лежат на странице.
@@ -488,6 +488,7 @@ impl Panel {
             rim,
             lift,
         };
+        let thumb = |part, at: f32| small(part, LEFT + at * (RIGHT - LEFT), TRACK, THUMB, 13.0, 0.09);
         if self.page != Page::Main {
             let shape = |i: usize| match self.rows[i].kind {
                 Kind::Switch(on, _) => {
@@ -495,11 +496,11 @@ impl Panel {
                     Some(small(Line(i), x, 18.0, (17.0, 12.5), 12.0, 0.09))
                 }
                 Kind::Do(_) => Some(whole(Line(i), 18.0, 10.0, 0.0)),
+                Kind::Slide(at, ..) => Some(thumb(Line(i), at(c))),
                 _ => None,
             };
             return (0..self.rows.len()).filter(|i| self.line(*i).is_some()).filter_map(shape).collect();
         }
-        let thumb = |part, at: f32| small(part, LEFT + at * (RIGHT - LEFT), TRACK, THUMB, 13.0, 0.09);
         let fps = SEGMENTS + SEGMENT * (0.5 + 2.0 * position(&FPS, c.fps));
         let mut all = vec![
             whole(Save, 26.0, 13.0, 0.0),
@@ -508,7 +509,8 @@ impl Panel {
             whole(Shrink, 20.0, 11.0, 0.0),
             thumb(Seconds, position(&SECONDS, c.seconds)),
             thumb(Mbps, position(&MBPS, c.mbps)),
-            thumb(Refraction, if c.matte { c.frost as f32 / 100.0 } else { (c.refraction - 1.0) / (DIAMOND - 1.0) }),
+            whole(Clips, 23.0, 12.0, 0.0),
+            whole(Exit, 23.0, 12.0, 0.0),
             small(Fps, fps, 18.0, (27.0, 16.0), 7.0, 0.03),
         ];
         if self.screens.len() > 1 {
@@ -572,7 +574,7 @@ impl Panel {
                     self.travel(x, y);
                 } else if let Some(start) = self.grip {
                     self.pull(start, mouse.0);
-                } else if let Some(p) = self.held.filter(|p| p.slider()) {
+                } else if let Some(p) = self.held.filter(|p| self.slider(*p)) {
                     self.slide(p, mouse.0);
                 }
             }
@@ -592,7 +594,7 @@ impl Panel {
                         self.grip = Some(start);
                         self.pull(start, mouse.0);
                     }
-                    Some(p) if p.slider() => self.slide(p, mouse.0),
+                    Some(p) if self.slider(p) => self.slide(p, mouse.0),
                     Some(Fps) => self.cfg.fps = FPS[third(mouse.0)?],
                     Some(_) => {}
                     None if (Rect { x: 0.0, y: 0.0, w: WIDTH, h: HEIGHT }).has(mouse) => {
@@ -615,7 +617,7 @@ impl Panel {
                 if self.grip.take().is_some() {
                     return None;
                 }
-                if held.slider() || held == Fps {
+                if self.slider(held) || held == Fps {
                     return Some(Action::Apply(self.cfg.clone().into()));
                 }
                 // У выбора из нескольких значений левая стрелка листает назад, остальная строка — вперёд.
@@ -655,7 +657,7 @@ impl Panel {
             Record => return Some(Action::Record),
             Short => return Some(Action::Short),
             Shrink => return Some(Action::Shrink),
-            Folder => self.open_page(Page::Clips),
+            Clips => self.open_page(Page::Clips),
             Exit => return Some(Action::Exit),
             Pin => {
                 self.cfg.pinned = !self.cfg.pinned;
@@ -672,6 +674,23 @@ impl Panel {
             Line(i) => {
                 self.stale = true;
                 match &self.rows.get(i)?.kind {
+                    Kind::Section(n, _) => {
+                        // Раскрытый раздел встаёт наверх, чтобы было видно, что внутри.
+                        let n = *n;
+                        settings::unfold(n);
+                        self.rows = rows(self.page, &self.cfg);
+                        let at = self.rows.iter().position(|row| matches!(row.kind, Kind::Section(m, _) if m == n));
+                        self.beads.clear();
+                        self.top = 0;
+                        while settings::OPEN.load(Relaxed) == n
+                            && at.is_some_and(|at| self.top < at)
+                            && self.line(self.rows.len() - 1).is_none()
+                        {
+                            self.top += 1;
+                        }
+                        self.focus = self.focus.and(at).map(Line);
+                        self.turn = 0.35;
+                    }
                     Kind::Switch(_, action) | Kind::Do(action) => return Some(action.clone()),
                     Kind::Pick(values, now) => {
                         let next = (*now as i32 + by).rem_euclid(values.len() as i32);
@@ -696,7 +715,7 @@ impl Panel {
                     _ => {}
                 }
             }
-            Seconds | Mbps | Fps | Refraction => {}
+            Seconds | Mbps | Fps => {}
         }
         None
     }
@@ -720,7 +739,8 @@ impl Panel {
         self.focus = self.focus.map(|_| match (page, from) {
             (Page::Main, Page::Sound) => Sound,
             (Page::Main, Page::Mic) => Mic,
-            (Page::Main, Page::Clips) => Folder,
+            (Page::Main, Page::Clips) => Clips,
+            (Page::Main, Page::Quit) => Exit,
             (Page::Main, _) => More,
             _ => came.map_or(first, Line),
         });
@@ -789,6 +809,11 @@ impl Panel {
             _ => return None,
         };
         if let Some(Line(i)) = self.focus {
+            if let Kind::Slide(at, set, _) = &self.rows.get(i)?.kind {
+                let to = (at(&self.cfg) + by as f32 * 0.05).clamp(0.0, 1.0);
+                set(&mut self.cfg, to);
+                return Some(Action::Apply(self.cfg.clone().into()));
+            }
             let pick = matches!(self.rows.get(i)?.kind, Kind::Pick(..) | Kind::Step(..));
             return if pick { self.press(Line(i), by) } else { None };
         }
@@ -797,8 +822,6 @@ impl Panel {
             Seconds => c.seconds = shift(&SECONDS, c.seconds, by),
             Mbps => c.mbps = shift(&MBPS, c.mbps, by),
             Fps => c.fps = shift(&FPS, c.fps, by),
-            Refraction if c.matte => c.frost = c.frost.saturating_add_signed(by * 5).min(100),
-            Refraction => c.refraction = hundredths(c.refraction + by as f32 * 0.05).clamp(1.0, DIAMOND),
             _ => return None,
         }
         Some(Action::Apply(self.cfg.clone().into()))
@@ -818,12 +841,12 @@ impl Panel {
         match part {
             Seconds => self.cfg.seconds = pick(&SECONDS),
             Mbps => self.cfg.mbps = pick(&MBPS),
-            _ if self.cfg.matte => self.cfg.frost = (at * 100.0).round() as u32,
-            _ => {
-                let n = 1.0 + at * (DIAMOND - 1.0);
-                let near = MATTER.iter().find(|(m, _)| (m - n).abs() < 0.022);
-                self.cfg.refraction = near.map_or(hundredths(n), |(m, _)| *m);
+            Line(i) => {
+                if let Some(Row { kind: Kind::Slide(_, set, _), .. }) = self.rows.get(i) {
+                    set(&mut self.cfg, at);
+                }
             }
+            _ => {}
         }
     }
 
@@ -858,6 +881,14 @@ impl Panel {
             _ => self.paint_page(),
         }
         self.paint_pin();
+        if self.page == Page::Main {
+            let (r, on) = (self.rect(More), self.hover == Some(More));
+            if on {
+                g.canvas.block(r, 8.0, self.ink(), 0.12);
+            }
+            let r = Rect { x: r.x + 3.0, y: r.y + 3.0, w: 22.0, h: 22.0 };
+            icon::draw(&g.canvas, Icon::Gear, r, self.ink(), if on { 1.0 } else { 0.85 }, 1.5, 1.0);
+        }
         if let Some(part) = self.focus {
             let r = self.rect(part);
             let r = Rect { x: r.x - 7.0, y: r.y - 3.0, w: r.w + 14.0, h: r.h + 6.0 };
@@ -875,7 +906,7 @@ impl Panel {
         let alpha = if self.cfg.pinned || self.hover == Some(Pin) { 1.0 } else { 0.8 };
         let turn = if self.cfg.pinned { 0.0 } else { std::f32::consts::FRAC_PI_4 };
         let at = |(x, y): (f32, f32)| {
-            (r.x + 13.0 + x * turn.cos() - y * turn.sin(), r.y + 13.0 + x * turn.sin() + y * turn.cos())
+            (r.x + 14.0 + x * turn.cos() - y * turn.sin(), r.y + 14.0 + x * turn.sin() + y * turn.cos())
         };
         let head = [(-3.0, -8.0), (-3.0, -1.5), (-5.5, 2.0), (5.5, 2.0), (3.0, -1.5), (3.0, -8.0)].map(at);
         c.line(&head, ink, alpha, 1.6);
@@ -902,7 +933,7 @@ impl Panel {
             Err(why) if why.is_empty() => ("Запускаюсь…", ""),
             Err(why) => ("Экран не снимается", why.as_str()),
         };
-        g.text(ink, word, Font::Small, TRAILING, Rect { x: PAD + 100.0, y: 21.0, w: INNER - 134.0, h: 28.0 }, 0.85);
+        g.text(ink, word, Font::Small, TRAILING, Rect { x: PAD + 100.0, y: 21.0, w: INNER - 172.0, h: 28.0 }, 0.85);
         g.text(ink, why, Font::Small, LEADING, Rect { x: PAD, y: 49.0, w: INNER, h: 20.0 }, 0.85);
 
         // Кнопка говорит, сколько именно сохранится, если нажать прямо сейчас.
@@ -978,39 +1009,32 @@ impl Panel {
         for (part, name, list) in [(Sound, "Звук", &c.sound), (Mic, "Микрофон", &c.mic)] {
             let r = self.rect(part);
             g.text(ink, name, Font::Label, LEADING, r, 1.0);
-            let value = match list.as_slice() {
-                [] => "выключен".into(),
-                [one] if one == "1" => "как в Windows".into(),
-                [one] => one.clone(),
-                many => format!("устройств: {}", many.len()),
-            };
-            g.text(ink, &value, Font::Value, TRAILING, Rect { x: r.x + 84.0, w: r.w - 84.0 - 18.0, ..r }, lit(part));
+            g.text(
+                ink,
+                &settings::chosen(list),
+                Font::Value,
+                TRAILING,
+                Rect { x: r.x + 84.0, w: r.w - 84.0 - 18.0, ..r },
+                lit(part),
+            );
             g.text(ink, "›", Font::Button, TRAILING, Rect { y: r.y - 2.0, ..r }, lit(part));
         }
 
-        if c.matte {
-            self.track(Refraction, "Матовость", &format!("{} %", c.frost));
-        } else {
-            let n = format!("{:.2}", c.refraction).replace('.', ",");
-            let matter = MATTER.iter().find(|(m, _)| *m == c.refraction).map_or("", |m| m.1);
-            self.track(Refraction, "Преломление", format!("{} {}", tr(matter), tr(&n)).trim());
-            for (m, _) in MATTER {
-                let x = LEFT + (m - 1.0) / (DIAMOND - 1.0) * (RIGHT - LEFT);
-                g.canvas.fill(x - 1.0, self.rect(Refraction).y + TRACK + 15.0, 2.0, 5.0, ink, 0.6);
-            }
-        }
-
-        for (part, name, side) in
-            [(Folder, "Ролики", LEADING), (More, "Другие настройки", CENTER), (Exit, "Выход", TRAILING)]
-        {
-            g.text(ink, name, Font::Label, side, self.rect(part), lit(part));
+        for (part, name, icon) in [(Clips, "Ролики", Icon::Film), (Exit, "Выход", Icon::Exit)] {
+            let r = self.rect(part);
+            g.canvas.fill(r.x, r.y, r.w, r.h, ink, press(part));
+            // Значок и слово вместе стоят посередине кнопки.
+            let wide = g.canvas.wide(&tr(name), &g.fonts[Font::Label as usize]).min(r.w - 60.0);
+            let x = r.x + (r.w - wide - 30.0) / 2.0;
+            icon::draw(&g.canvas, icon, Rect { x, y: r.y + 12.5, w: 21.0, h: 21.0 }, ink, 0.95, 1.5, 1.0);
+            g.text(ink, name, Font::Label, LEADING, Rect { x: x + 30.0, w: wide + 4.0, ..r }, 1.0);
         }
     }
 
     unsafe fn paint_screens(&self) {
         let g = &self.graphics;
         let ink = self.ink();
-        let row = Rect { x: PAD, y: 425.0, w: INNER, h: 36.0 };
+        let row = Rect { x: PAD, y: 448.0, w: INNER, h: 36.0 };
         let size = |i: usize| format!("{}×{}", self.sizes[i].0, self.sizes[i].1);
         if self.screens.len() == 1 {
             g.text(ink, "Экран", Font::Label, LEADING, row, 1.0);
@@ -1037,6 +1061,28 @@ impl Panel {
             let Some(r) = self.line(i) else { continue };
             let text = |w: f32| g.text(ink, &row.text, Font::Label, LEADING, Rect { w, ..r }, 1.0);
             match &row.kind {
+                Kind::Section(n, about) => {
+                    let open = settings::OPEN.load(Relaxed) == *n;
+                    let lift = if self.hover == Some(Line(i)) { 0.13 } else { 0.06 };
+                    g.canvas.block(r, 14.0, ink, if open { 0.18 } else { lift });
+                    let small = Rect { x: r.x + 13.0, y: r.y + 13.0, w: 22.0, h: 22.0 };
+                    icon::draw(&g.canvas, settings::SECTIONS[*n].0, small, ink, 0.95, 1.5, 1.0);
+                    let name = Rect { x: r.x + 47.0, w: 140.0, ..r };
+                    g.text(ink, &row.text, Font::Value, LEADING, name, 1.0);
+                    if !open {
+                        let value = Rect { x: r.x + 190.0, w: r.w - 190.0 - 34.0, ..r };
+                        g.text(ink, about, Font::Small, TRAILING, value, 0.8);
+                    }
+                    // Уголок смотрит вниз у раскрытого раздела и вправо у свёрнутого.
+                    let (x, y) = (r.x + r.w - 18.0, r.y + r.h / 2.0);
+                    let mark = if open {
+                        [(x - 5.0, y - 2.5), (x, y + 2.5), (x + 5.0, y - 2.5)]
+                    } else {
+                        [(x - 2.5, y - 5.0), (x + 2.5, y), (x - 2.5, y + 5.0)]
+                    };
+                    g.canvas.line(&mark, ink, 0.85, 1.6);
+                }
+                Kind::Slide(_, _, show) => self.track(Line(i), &row.text, &show(&self.cfg)),
                 Kind::Head => g.text(ink, &row.text, Font::Value, LEADING, Rect { y: r.y + 3.0, ..r }, 1.0),
                 Kind::Note => g.text(ink, &row.text, Font::Small, LEADING, r, 0.85),
                 Kind::Value(value) => {
@@ -1077,7 +1123,12 @@ impl Panel {
                     g.text(ink, &keys, Font::Value, CENTER, cell, lit(Line(i)));
                 }
                 Kind::Open(page, about) => {
-                    let name = if matches!(page, Page::Tune(..)) { 220.0 } else { 140.0 }; // имена устройств длинные
+                    // Имена устройств длинные, а где справа пусто, места хватит любому названию.
+                    let name = match page {
+                        _ if about.is_empty() => r.w - 24.0,
+                        Page::Tune(..) => 220.0,
+                        _ => 140.0,
+                    };
                     text(name);
                     let value = Rect { x: r.x + name, w: r.w - name - 18.0, ..r };
                     g.text(ink, about, Font::Value, TRAILING, value, lit(Line(i)));
@@ -1253,10 +1304,6 @@ fn shift(marks: &[u32], value: u32, by: i32) -> u32 {
     let last = marks.len() as i32 - 1;
     let i = (position(marks, value) * last as f32).round() as i32 + by;
     marks[i.clamp(0, last) as usize]
-}
-
-fn hundredths(n: f32) -> f32 {
-    (n * 100.0).round() / 100.0
 }
 
 fn third(x: f32) -> Option<usize> {
