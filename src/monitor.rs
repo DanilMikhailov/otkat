@@ -12,6 +12,7 @@ use crate::{
     current, fail, folder,
     frames::{self, Pace},
     game,
+    heat::{self, SENSORS, Trace},
     lhm::{self, Volt},
     log, note,
     ring::SEC,
@@ -54,7 +55,7 @@ use windows::{
 };
 
 /// Показатели по разделам: имя в otkat.ini и название в настройках.
-pub const METRICS: [(&str, &[(&str, &str)]); 4] = [
+pub const METRICS: [(&str, &[(&str, &str)]); 5] = [
     (
         "Кадры",
         &[
@@ -69,7 +70,6 @@ pub const METRICS: [(&str, &[(&str, &str)]); 4] = [
         "Видеокарта",
         &[
             ("gpu", "Нагрузка"),
-            ("gpu_temp", "Температура"),
             ("gpu_clock", "Частота"),
             ("gpu_power", "Мощность"),
             ("gpu_volt", "Напряжение"),
@@ -87,12 +87,23 @@ pub const METRICS: [(&str, &[(&str, &str)]); 4] = [
         ],
     ),
     (
+        "Температура",
+        &[
+            ("temp_graph", "График температур"),
+            ("gpu_temp", "Видеокарта"),
+            ("gpu_hot", "Горячая точка"),
+            ("gpu_mem", "Память видеокарты"),
+            ("cpu_temp", "Процессор"),
+            ("ssd_temp", "Накопитель"),
+            ("board", "Плата"),
+        ],
+    ),
+    (
         "Остальное",
         &[
             ("ram", "Оперативная память"),
             ("battery", "Заряд батареи"),
             ("battery_power", "Расход батареи"),
-            ("board", "Температура платы"),
             ("ram_volt", "Напряжение памяти"),
             ("v12", "Линия 12 В"),
             ("disk", "Диск"),
@@ -147,7 +158,7 @@ pub fn wake() {
 }
 
 fn wanted() -> bool {
-    counting() || VOLTAGE.load(Relaxed) || CONFIG.lock().unwrap().heat > 0 && game::on()
+    counting() || VOLTAGE.load(Relaxed) || heat::wanted(&CONFIG.lock().unwrap())
 }
 
 /// Нужны ли кадры игры. Для напряжений и перегрева хватает датчиков.
@@ -217,7 +228,8 @@ unsafe fn watch() -> Result<()> {
 
         if visible() {
             let placing = PLACING.load(Relaxed);
-            let look = Look::new(&cfg, measure.is_some());
+            let running = measure.map(|m| m.1).or_else(heat::began);
+            let look = Look::new(&cfg, running.is_some());
             if overlay.as_ref().is_none_or(|o| o.look != look) {
                 drop(overlay.take()); // сначала убираем прежнее окно
                 overlay = Some(Overlay::open(look)?);
@@ -230,7 +242,9 @@ unsafe fn watch() -> Result<()> {
                 drawn = time;
                 (state.values, state.cores) = HARDWARE.lock().unwrap().clone();
                 state.values.extend(rough.map(|fps| ("rough", fps)));
-                state.measure = measure.map(|m| time - m.1);
+                state.measure = running.map(|began| time - began);
+                state.heat =
+                    if overlay.has(Cell::Heat) { heat::traces(&cfg.temps, heat::span(cfg.temps_span)) } else { vec![] };
                 if let Some(p) = frames::pace(&frames::times(pid, time - frames::WINDOW), time) {
                     state.values.extend(p.fps.map(|fps| ("fps", fps)));
                     state.values.extend([("average", p.average), ("low1", p.low1), ("low01", p.low01)]);
@@ -269,7 +283,6 @@ unsafe fn poll(owner: Weak<()>) -> Result<()> {
     *HARDWARE.lock().unwrap() = Default::default();
     let (mut sensors, mut seen, mut reads) = (Sensors::new()?, BTreeSet::new(), 0);
     let (mut volts, mut asked) = (lhm::read(), now());
-    let mut burning = 0; // сколько секунд видеокарта перегрета
     loop {
         thread::sleep(Duration::from_secs(1)); // нагрузка и скорости — это разница между двумя замерами
         if owner.strong_count() == 0 {
@@ -287,34 +300,25 @@ unsafe fn poll(owner: Weak<()>) -> Result<()> {
                 *sum = (sum.0 + value, sum.1 + 1);
             }
         }
-        let limit = CONFIG.lock().unwrap().heat as f32;
-        let degrees = values.get("gpu_temp").copied().unwrap_or(0.0);
-        // Три секунды подряд: один скачок ничего не значит. А повторяем, только если успела остыть.
-        burning = if limit > 0.0 && degrees >= limit {
-            burning + 1
-        } else if degrees < limit - 7.0 {
-            0
-        } else {
-            burning
-        };
-        if burning == 3 {
-            beep(false);
-            let hint = "Проверьте вентиляторы и пыль или снизьте настройки графики.";
-            fail(&format!("Видеокарта нагрелась до {degrees:.0}°"), hint.into());
-        }
+        heat::record(&values);
         seen.extend(values.keys().copied());
         *HARDWARE.lock().unwrap() = (values, sensors.cores.clone());
         reads += 1;
         if reads >= 3 {
             let known = METRICS[1..].iter().flat_map(|group| group.1).map(|metric| metric.0);
             let absent: BTreeSet<_> =
-                known.filter(|id| !seen.contains(id) && !matches!(*id, "cores" | "time")).collect();
+                known.filter(|id| !seen.contains(id) && !matches!(*id, "cores" | "time" | "temp_graph")).collect();
             if reads == 3 {
                 log(format!("Нет датчиков: {absent:?}"));
             }
             *ABSENT.lock().unwrap() = absent;
         }
     }
+}
+
+/// Последнее показание датчика.
+pub fn reading(id: &str) -> Option<f32> {
+    HARDWARE.lock().unwrap().0.get(id).copied()
 }
 
 /// Все напряжения для страницы настроек: напряжение видеокарты и то, что видит LibreHardwareMonitor.
@@ -334,6 +338,8 @@ struct State {
     /// Сколько миллисекунд в полной высоте графика и когда её меняли.
     top: f32,
     eased: i64,
+    /// Температуры на своём графике.
+    heat: Vec<Trace>,
     /// Сколько длятся последние кадры, мс.
     usual: Option<f32>,
     /// Сколько длится замер.
@@ -366,6 +372,8 @@ enum Cell {
     /// Крупное число.
     Big(&'static str),
     Graph,
+    /// График температур.
+    Heat,
     Cores,
     Measure,
 }
@@ -375,13 +383,16 @@ const PAD: f32 = 12.0;
 const LABEL: f32 = 42.0;
 const COLUMNS: [([&str; 2], f32); 5] = [
     (["gpu", "cpu"], 52.0),
-    (["gpu_temp", ""], 42.0),
+    (["gpu_temp", "cpu_temp"], 42.0),
     (["gpu_clock", "cpu_clock"], 84.0),
     (["gpu_power", "cpu_power"], 54.0),
     (["gpu_volt", "cpu_volt"], 62.0),
 ];
 /// Показатели, у которых своя подпись; столбиком идут по два в ряд.
-const SINGLES: [(&str, &str); 10] = [
+const SINGLES: [(&str, &str); 13] = [
+    ("HOT", "gpu_hot"),
+    ("VRAM", "gpu_mem"),
+    ("SSD", "ssd_temp"),
     ("VRAM", "vram"),
     ("ОЗУ", "ram"),
     ("БАТ", "battery"),
@@ -413,6 +424,9 @@ fn layout(metrics: &[String], row: bool, measure: bool, widest: f32) -> (Vec<(Ce
         groups.extend(small.map(|id| vec![(Cell::Value(id), 62.0)]));
         if on("graph") {
             groups.push(vec![(Cell::Graph, 160.0)]);
+        }
+        if on("temp_graph") {
+            groups.push(vec![(Cell::Heat, 160.0)]);
         }
         for (side, label) in ["GPU", "CPU"].into_iter().enumerate() {
             let mine = COLUMNS.iter().filter(|(ids, _)| on(ids[side]));
@@ -458,7 +472,7 @@ fn layout(metrics: &[String], row: bool, measure: bool, widest: f32) -> (Vec<(Ce
     let when = |yes: bool, width: f32| if yes { width } else { 0.0 };
     let width = [
         when(on("fps"), 72.0) + small.len() as f32 * 62.0,
-        when(on("graph"), 220.0),
+        when(on("graph") || on("temp_graph"), 220.0),
         when(on("cores"), 200.0),
         when(!columns.is_empty(), LABEL) + columns.iter().map(|c| c.1).sum::<f32>(),
         singles.len().min(2) as f32 * 112.0,
@@ -483,6 +497,10 @@ fn layout(metrics: &[String], row: bool, measure: bool, widest: f32) -> (Vec<(Ce
     if on("graph") {
         cells.push((Cell::Graph, Rect { x: PAD, y, w: width, h: 30.0 }));
         y += 36.0;
+    }
+    if on("temp_graph") {
+        cells.push((Cell::Heat, Rect { x: PAD, y, w: width, h: 44.0 }));
+        y += 50.0;
     }
     for (side, label) in ["GPU", "CPU"].into_iter().enumerate() {
         let (mut x, before) = (PAD + LABEL, cells.len());
@@ -525,18 +543,20 @@ fn layout(metrics: &[String], row: bool, measure: bool, widest: f32) -> (Vec<(Ce
 }
 
 /// Число с запятой.
-fn comma(value: f32, digits: usize) -> String {
+pub fn comma(value: f32, digits: usize) -> String {
     format!("{value:.digits$}").replace('.', ",")
 }
 
 fn show(id: &str, value: f32) -> String {
     let whole = comma(value, 0);
+    if heat::alarm(id).is_some() {
+        return format!("{whole}°");
+    }
     match id {
         "average" => format!("ср {whole}"),
         "low1" => format!("1% {whole}"),
         "low01" => format!("0,1% {whole}"),
         "gpu" | "cpu" | "battery" => format!("{whole} %"),
-        "gpu_temp" | "board" => format!("{whole}°"),
         "gpu_clock" | "cpu_clock" => format!("{whole} МГц"),
         "gpu_power" | "cpu_power" if value < 10.0 => format!("{} Вт", comma(value, 1)),
         "gpu_power" | "cpu_power" => format!("{whole} Вт"),
@@ -713,14 +733,15 @@ impl Overlay {
                         text += " FPS";
                     }
                     // Перегрев видно издалека.
-                    let color = match (id, value.unwrap_or(0.0)) {
-                        ("gpu_temp" | "board", 90.0..) => RED,
-                        ("gpu_temp" | "board", 80.0..) => AMBER,
+                    let color = match (heat::alarm(id), value) {
+                        (Some((_, red)), Some(v)) if v >= red => RED,
+                        (Some((amber, _)), Some(v)) if v >= amber => AMBER,
                         _ => WHITE,
                     };
                     self.put(&text, if *cell == Cell::Big(id) { 0 } else { 1 }, LEADING, *r, color);
                 }
                 Cell::Graph => self.graph(state, *r, accent),
+                Cell::Heat => self.heat(&state.heat, *r),
                 Cell::Cores => self.cores(&state.cores, *r, accent),
                 Cell::Measure => {
                     let time = state.measure.map_or("Выберите показатели".into(), |t| {
@@ -758,6 +779,31 @@ impl Overlay {
             let line: Vec<_> = line.iter().map(at).collect();
             c.line(&line, SMOKE, 0.7, 3.0);
             c.line(&line, accent, 1.0, 1.4);
+        }
+    }
+
+    /// Температуры за последние минуты и числа справа, каждое цветом своей линии.
+    unsafe fn heat(&self, traces: &[Trace], r: Rect) {
+        let c = &self.canvas;
+        let (low, high) = heat::scale(traces);
+        let count = ((r.h / 14.0) as usize).max(1); // чисел помещается столько
+        let step = r.h / traces.len().clamp(1, count) as f32;
+        for (i, t) in traces.iter().take(count).enumerate() {
+            let cell = Rect { x: r.x + r.w - 62.0, y: r.y + i as f32 * step, w: 62.0, h: step };
+            self.put(&format!("{:.0}°", t.last), 1, TRAILING, cell, SENSORS[t.sensor].color);
+        }
+        let r = Rect { w: r.w - 66.0, ..r };
+        c.line(&[(r.x, r.y + r.h), (r.x + r.w, r.y + r.h)], WHITE, 0.25, 1.0);
+        for t in traces {
+            for line in &t.lines {
+                let at = |(x, v): &(f32, f32)| (r.x + x * r.w, r.y + r.h * (high - v) / (high - low));
+                let line: Vec<_> = line.iter().map(at).collect();
+                c.line(&line, SMOKE, 0.7, 3.0);
+                c.line(&line, SENSORS[t.sensor].color, 1.0, 1.4);
+            }
+        }
+        if traces.is_empty() {
+            self.put("Жду датчики", 2, LEADING, r, WHITE);
         }
     }
 
@@ -884,8 +930,14 @@ pub fn measure_label() -> &'static str {
     if MEASURE.lock().unwrap().is_some() { "Закончить замер FPS" } else { "Начать замер FPS" }
 }
 
+/// Идёт замер, FPS или температур.
+pub fn measuring() -> bool {
+    MEASURE.lock().unwrap().is_some() || heat::began().is_some()
+}
+
 /// Программа закрывается: идущий замер не пропадёт.
 pub fn finish() {
+    heat::finish();
     if MEASURE.lock().unwrap().is_some() {
         measure();
     }
@@ -921,6 +973,10 @@ pub fn measure() {
     let seconds = (times[times.len() - 1] - times[0]) as f32 / SEC as f32;
     let [average, low1, low01] = [pace.average, pace.low1, pace.low01].map(|v| comma(v, 1));
     let result = format!("{}, {}\nСредний FPS {average}, 1 % — {low1}, 0,1 % — {low01}", m.name, clock(seconds as i64));
+    // Температуры той же игры — в свою таблицу: их сравнивают отдельно.
+    if let Err(e) = heat::save(m.began, &m.name) {
+        log(format!("Температуры замера: {e}"));
+    }
     match write(&m, &pace, &times, seconds) {
         Ok(()) => note("Замер готов", result),
         Err(e) => fail("Замер готов, но не записан", format!("{result}\nЗамеры.csv: {e}")),
@@ -929,7 +985,7 @@ pub fn measure() {
 
 /// Добавляет строку в таблицу, которую открывает Excel.
 fn write(m: &Measure, pace: &Pace, times: &[i64], seconds: f32) -> std::io::Result<()> {
-    const SENSORS: [(&str, &str); 7] = [
+    const COLUMNS: [(&str, &str); 7] = [
         ("gpu", "GPU, %"),
         ("gpu_temp", "GPU, °C"),
         ("gpu_clock", "GPU, МГц"),
@@ -938,30 +994,36 @@ fn write(m: &Measure, pace: &Pace, times: &[i64], seconds: f32) -> std::io::Resu
         ("cpu_clock", "CPU, МГц"),
         ("cpu_power", "CPU, Вт"),
     ];
+    let head = "Дата;Игра;Секунд;Кадров;Средний FPS;1 % худших;0,1 % худших;Самый долгий кадр, мс";
+    let head = head.split(';').chain(COLUMNS.map(|(_, title)| title)).chain(["FPS по ходу замера"]);
+    let mut cells = vec![plain(&m.name), comma(seconds, 0), times.len().to_string()];
+    cells.extend([pace.average, pace.low1, pace.low01, pace.longest].map(|v| comma(v, 1)));
+    let mean = |(sum, count): &(f32, u32)| comma(sum / *count as f32, 1);
+    cells.extend(COLUMNS.map(|(id, _)| m.sums.get(id).map_or(String::new(), mean)));
+    cells.push(course(times).iter().map(|fps| comma(*fps, 0)).collect::<Vec<_>>().join(" "));
+    append("Замеры.csv", &head.map(tr).collect::<Vec<_>>().join(";"), &cells.join(";"))
+}
+
+/// Название даёт чужая программа. Начав его со знака «=», она подсунула бы Excel формулу.
+pub fn plain(name: &str) -> String {
+    name.replace([';', '"', '\r', '\n'], " ").trim_start_matches([' ', '=', '+', '-', '@']).into()
+}
+
+/// Дописывает строку с сегодняшней датой в таблицу рядом с роликами. Новая таблица начинается с заголовка.
+pub fn append(file: &str, head: &str, cells: &str) -> std::io::Result<()> {
     let folder = folder();
     fs::create_dir_all(&folder)?;
-    let path = words::place(&folder, "Замеры.csv");
-    let mut text = String::new();
-    if !path.exists() {
-        // Без метки в начале Excel прочёл бы русские буквы неправильно.
-        let head = "Дата;Игра;Секунд;Кадров;Средний FPS;1 % худших;0,1 % худших;Самый долгий кадр, мс";
-        let titles = head.split(';').chain(SENSORS.map(|(_, title)| title)).chain(["FPS по ходу замера"]);
-        text += &format!("\u{FEFF}{}\r\n", titles.map(tr).collect::<Vec<_>>().join(";"));
-    }
+    let path = words::place(&folder, file);
+    // Без метки в начале Excel прочёл бы русские буквы неправильно.
+    let head = if path.exists() { String::new() } else { format!("\u{FEFF}{head}\r\n") };
     let t = unsafe { GetLocalTime() };
-    text += &format!("{:02}.{:02}.{} {:02}:{:02}", t.wDay, t.wMonth, t.wYear, t.wHour, t.wMinute);
-    // Название даёт чужая программа. Начав его со знака «=», она подсунула бы Excel формулу.
-    let name = m.name.replace([';', '"'], " ");
-    text += &format!(";{};{};{}", name.trim_start_matches([' ', '=', '+', '-', '@']), comma(seconds, 0), times.len());
-    for value in [pace.average, pace.low1, pace.low01, pace.longest] {
-        text += &format!(";{}", comma(value, 1));
-    }
-    for (id, _) in SENSORS {
-        text += &format!(";{}", m.sums.get(id).map_or(String::new(), |(sum, count)| comma(sum / *count as f32, 1)));
-    }
-    let course: Vec<_> = course(times).iter().map(|fps| comma(*fps, 0)).collect();
-    text += &format!(";{}", course.join(" "));
-    fs::OpenOptions::new().create(true).append(true).open(path)?.write_all((text + "\r\n").as_bytes())
+    let date = format!("{:02}.{:02}.{} {:02}:{:02}", t.wDay, t.wMonth, t.wYear, t.wHour, t.wMinute);
+    let mut file = fs::OpenOptions::new().create(true).append(true).open(path)?;
+    file.write_all(format!("{head}{date};{cells}\r\n").as_bytes())
+}
+
+pub fn table(file: &str) -> String {
+    String::from_utf8_lossy(&fs::read(words::place(&folder(), file)).unwrap_or_default()).into()
 }
 
 /// Как менялся FPS: не больше ста точек от начала замера до конца.
@@ -989,8 +1051,8 @@ pub struct Run {
 pub static COMPARED: Mutex<Vec<usize>> = Mutex::new(Vec::new());
 
 /// Выбирает замер для сравнения или убирает его. Сравниваем два, поэтому третий вытесняет первый.
-pub fn compare(i: usize) {
-    let mut chosen = COMPARED.lock().unwrap();
+pub fn compare(list: &Mutex<Vec<usize>>, i: usize) {
+    let mut chosen = list.lock().unwrap();
     match chosen.iter().position(|n| *n == i) {
         Some(at) => drop(chosen.remove(at)),
         None => chosen.push(i),
@@ -1002,8 +1064,7 @@ pub fn compare(i: usize) {
 
 /// Последние замеры, начиная с нового.
 pub fn runs() -> Vec<Run> {
-    let text = fs::read(words::place(&folder(), "Замеры.csv")).unwrap_or_default();
-    String::from_utf8_lossy(&text).lines().rev().filter_map(run).take(30).collect()
+    table("Замеры.csv").lines().rev().filter_map(run).take(30).collect()
 }
 
 fn run(line: &str) -> Option<Run> {
