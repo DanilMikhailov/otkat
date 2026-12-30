@@ -8,13 +8,20 @@ use crate::{
     clock,
     codec::CODECS,
     config::{Config, DIAMOND, Profile, flip},
-    folder, frames, game, human, install, memory,
-    monitor::{ABSENT, COMPARED, METRICS, Run, measure_label, runs, volts},
-    names, sensors, update, video,
+    folder, frames, game,
+    heat::{self, SENSORS},
+    human, install, memory,
+    monitor::{self, ABSENT, COMPARED, METRICS, Run, measure_label, runs, volts},
+    names,
+    ring::SEC,
+    sensors, update, video,
 };
 use std::{
     path::PathBuf,
-    sync::atomic::{AtomicUsize, Ordering::Relaxed},
+    sync::{
+        Mutex,
+        atomic::{AtomicUsize, Ordering::Relaxed},
+    },
 };
 use windows::Win32::Media::Audio::{EDataFlow, eCapture, eRender};
 
@@ -54,6 +61,9 @@ pub enum Page {
     Look,
     Metrics,
     Volts,
+    /// Графики температур и сравнение их замеров.
+    Temps,
+    Heats,
     /// Какие программы считать играми.
     Games,
     /// Точно ли выйти.
@@ -92,8 +102,10 @@ pub enum Action {
     Mark,
     /// Сделать что-то с открытым роликом.
     Clip(Act),
-    /// Выбрать замер для сравнения.
-    Compare(usize),
+    /// То же для температур.
+    Heat,
+    /// Выбрать замер для сравнения: чей это список и номер в нём.
+    Compare(&'static Mutex<Vec<usize>>, usize),
     /// Предел FPS в драйвере, 0 — снять.
     Limit(u32),
     /// Открыть панель на этой странице.
@@ -145,8 +157,12 @@ pub enum Kind {
     Step(String, Action, Action),
     /// Имя, которое можно вписать.
     Input(String),
-    /// Линии на одном графике.
-    Chart(Vec<Vec<f32>>),
+    /// Линии на одном графике. true — это градусы, иначе FPS.
+    Chart(Vec<Vec<f32>>, bool),
+    /// График температур и сколько минут на нём.
+    Heat(Vec<heat::Trace>, u32),
+    /// Показание справа и цвет его линии на графике.
+    Mark([f32; 3], String),
 }
 use Kind::*;
 
@@ -161,6 +177,8 @@ impl Page {
             Page::Look => "Вид мониторинга",
             Page::Metrics => "Что показывать",
             Page::Volts => "Напряжения",
+            Page::Temps => "Графики температур",
+            Page::Heats => "Замеры температур",
             Page::Games => "Что считать игрой",
             Page::Quit => "Выход",
             Page::Tune(true, _) => "Микрофон",
@@ -179,6 +197,8 @@ impl Page {
             Page::Tune(true, _) => Page::Mic,
             Page::Tune(false, _) => Page::Sound,
             Page::Look | Page::Metrics | Page::Volts | Page::Runs | Page::Games | Page::Game(_) => Page::More,
+            Page::Temps => Page::More,
+            Page::Heats => Page::Temps,
             _ => Page::Main,
         }
     }
@@ -219,7 +239,7 @@ fn pick(
 }
 
 /// Включить мониторинг или выключить.
-pub fn monitor(c: &Config) -> Action {
+pub fn overlay_switch(c: &Config) -> Action {
     with(c, |c| c.monitor = !c.monitor)
 }
 
@@ -288,6 +308,8 @@ pub fn rows(page: Page, c: &Config) -> Vec<Row> {
             all
         }
         Page::Volts => voltages(),
+        Page::Temps => temps(c),
+        Page::Heats => heats(c),
         Page::Clips => library(),
         Page::Clip(_) => clip(),
         Page::Game(i) => profile(c, i),
@@ -312,18 +334,21 @@ pub fn rows(page: Page, c: &Config) -> Vec<Row> {
 }
 
 /// Разделы общего списка.
-pub const SECTIONS: [(Icon, &str); 9] = [
+pub const SECTIONS: [(Icon, &str); 10] = [
     (Icon::Camera, "Запись"),
     (Icon::Speaker, "Звук и микрофон"),
     (Icon::Bell, "Уведомления"),
     (Icon::Gamepad, "Игры"),
     (Icon::Gauge, "Мониторинг"),
+    (Icon::Heat, "Температуры"),
     (Icon::Keyboard, "Клавиши"),
     (Icon::Folder, "Файлы"),
     (Icon::Glass, "Панель"),
     (Icon::Windows, "Программа"),
 ];
-pub const KEYS: usize = 5;
+/// Номера разделов, на которые ссылаются другие места.
+pub const TEMPS: usize = 5;
+pub const KEYS: usize = 6;
 /// Раскрытый раздел. Номер за концом — ни один.
 pub static OPEN: AtomicUsize = AtomicUsize::new(usize::MAX);
 
@@ -342,9 +367,10 @@ pub fn sections(c: &Config) -> Vec<Row> {
         2 => notices(c.notices),
         3 => if c.only_games { "съёмка только в игре" } else { "съёмка всегда" }.into(),
         4 => if c.monitor { "включён" } else { "выключен" }.into(),
-        5 => c.hotkey.clone(),
-        6 => folder().file_name().map_or(String::new(), |n| n.to_string_lossy().into()),
-        7 => glass(c.matte as u32),
+        TEMPS => watch(c.temps_log),
+        KEYS => c.hotkey.clone(),
+        7 => folder().file_name().map_or(String::new(), |n| n.to_string_lossy().into()),
+        8 => glass(c.matte as u32),
         _ if update::staged() => "есть обновление".into(),
         _ => env!("CARGO_PKG_VERSION").into(),
     };
@@ -396,7 +422,8 @@ pub fn section(i: usize, c: &Config) -> Vec<Row> {
         ],
         3 => games(c),
         4 => overlay(c),
-        5 => vec![
+        TEMPS => warmth(c),
+        KEYS => vec![
             row("Полный повтор", Key(|c| &mut c.hotkey)),
             row("Короткий повтор", Key(|c| &mut c.short_key)),
             row("Запись: старт и стоп", Key(|c| &mut c.record)),
@@ -404,11 +431,12 @@ pub fn section(i: usize, c: &Config) -> Vec<Row> {
             row("Панель", Key(|c| &mut c.panel_key)),
             row("Мониторинг", Key(|c| &mut c.monitor_key)),
             row("Замер FPS", Key(|c| &mut c.measure_key)),
+            row("Замер температур", Key(|c| &mut c.temps_key)),
             row("Щёлкните по строке и нажмите новые клавиши.", Note),
             row("Esc — отмена, Backspace — убрать клавишу.", Note),
         ],
-        6 => files(c),
-        7 => {
+        7 => files(c),
+        8 => {
             let mut all = vec![pick(c, "Стекло", &[0, 1], c.matte as u32, glass, |c, v| c.matte = v == 1)];
             all.push(if c.matte {
                 let set = |c: &mut Config, at: f32| c.frost = (at * 100.0).round() as u32;
@@ -551,27 +579,32 @@ fn program(c: &Config) -> Vec<Row> {
         all.push(switch(c, "Ставить без вопросов", c.update_auto, |c| {
             c.update_auto = !c.update_auto
         }));
-        all.push(row("Заработает при следующем запуске, поэтому", Note));
-        all.push(row("ни игру, ни запись не прервёт.", Note));
+        for text in if c.update_auto { AWAY } else { ASKED } {
+            all.push(row(*text, Note));
+        }
         all.push(row("Проверить и поставить", Do(Action::Update)));
     }
     all
 }
+
+const AWAY: &[&str] = &[
+    "Всё сам: проверяет, скачивает и",
+    "перезапускается, когда нет ни игры, ни записи",
+    "и за компьютером пять минут никого.",
+];
+const ASKED: &[&str] = &["Сообщит о новой версии и подождёт,", "пока вы нажмёте кнопку ниже."];
 
 fn percent(v: u32) -> String {
     format!("{v} %")
 }
 
 fn overlay(c: &Config) -> Vec<Row> {
-    let heat = |v: u32| if v == 0 { "молчать".into() } else { format!("от {v}°") };
     let all: usize = METRICS.iter().map(|group| group.1.len()).sum();
     let mut rows = vec![
-        row("Показывать поверх игры", Switch(c.monitor, monitor(c))),
+        row("Показывать поверх игры", Switch(c.monitor, overlay_switch(c))),
         open(Page::Metrics, format!("{} из {all}", c.metrics.len())),
         open(Page::Look, ""),
         open(Page::Volts, ""),
-        pick(c, "О перегреве", &[0, 80, 85, 90, 95, 100], c.heat, heat, |c, v| c.heat = v),
-        row("Предупредит в игре, если видеокарта горячее.", Note),
     ];
     if !frames::allowed() {
         rows.push(row("FPS пока приблизительный: это кадры экрана.", Note));
@@ -606,6 +639,147 @@ fn overlay(c: &Config) -> Vec<Row> {
         open(Page::Runs, "сравнить"),
     ]);
     rows
+}
+
+fn watch(v: u32) -> String {
+    ["выключены", "в игре", "всегда"][v as usize].into()
+}
+
+/// Что из температур видно поверх игры: 1 — числа, 2 — график, 3 — то и другое.
+fn shown(c: &Config) -> u32 {
+    let numbers = SENSORS.iter().any(|s| c.metrics.iter().any(|m| m == s.id));
+    let graph = c.metrics.iter().any(|m| m == "temp_graph");
+    if c.monitor { numbers as u32 + 2 * graph as u32 } else { 0 }
+}
+
+/// Показывает поверх игры числа выбранных датчиков, их график или то и другое.
+fn show(c: &mut Config, what: u32) {
+    c.metrics.retain(|m| m != "temp_graph" && !SENSORS.iter().any(|s| s.id == m));
+    if what & 1 != 0 {
+        c.metrics.extend_from_slice(&c.temps);
+    }
+    if what & 2 != 0 {
+        c.metrics.push("temp_graph".into());
+    }
+    c.monitor |= what != 0;
+}
+
+fn warmth(c: &Config) -> Vec<Row> {
+    let mut all = vec![
+        pick(c, "Следить", &[1, 2, 0], c.temps_log, watch, |c, v| c.temps_log = v),
+        open(Page::Temps, ""),
+        pick(c, "Поверх игры", &[0, 1, 2, 3], shown(c), |v| OVER[v as usize].into(), show),
+        row("Датчики", Head),
+    ];
+    let absent = ABSENT.lock().unwrap().clone();
+    all.extend(SENSORS.iter().map(|s| {
+        let name = tr(s.name);
+        let text = match monitor::reading(s.id) {
+            Some(v) => format!("{name}: {v:.0}°"),
+            None if absent.contains(s.id) => format!("{name}: {}", tr("нет датчика")),
+            None => name,
+        };
+        switch(c, text, c.temps.iter().any(|id| id == s.id), |c| {
+            let over = shown(c);
+            flip(&mut c.temps, s.id);
+            // Числа поверх игры идут следом за выбором.
+            if over & 1 != 0 && !c.temps.is_empty() {
+                show(c, over);
+            }
+        })
+    }));
+    if absent.contains("cpu_temp") {
+        all.extend(
+            [
+                "Температуру процессора видит только драйвер",
+                "ядра. Её покажет бесплатный",
+                "LibreHardwareMonitor: запустите его и включите",
+                "Options → Remote Web Server → Run.",
+            ]
+            .map(|text| row(text, Note)),
+        );
+    }
+    let heat = |v: u32| if v == 0 { "молчать".into() } else { format!("от {v}°") };
+    all.extend([
+        row("Предупредить о перегреве", Head),
+        pick(c, "Видеокарта", &[0, 70, 75, 80, 85, 90, 95, 100], c.heat, heat, |c, v| c.heat = v),
+        pick(c, "Процессор", &[0, 75, 80, 85, 90, 95, 100, 105], c.heat_cpu, heat, |c, v| c.heat_cpu = v),
+        pick(c, "Накопитель", &[0, 55, 60, 65, 70, 75, 80, 85], c.heat_ssd, heat, |c, v| c.heat_ssd = v),
+        row("Если столько держится три секунды подряд.", Note),
+    ]);
+    all
+}
+
+const OVER: [&str; 4] = ["нет", "числа", "график", "числа и график"];
+
+/// Живой график и то, что было за выбранное время.
+fn temps(c: &Config) -> Vec<Row> {
+    let minutes = heat::span(c.temps_span);
+    let traces = heat::traces(&c.temps, minutes);
+    let marks = traces.iter().map(|t| {
+        let s = &SENSORS[t.sensor];
+        let text = format!("{:.0}° ({:.0}–{:.0}°, {} {:.0}°)", t.last, t.low, t.high, tr("ср."), t.average);
+        row(s.name, Mark(s.color, text))
+    });
+    let marks: Vec<_> = marks.collect();
+    let length = |v: u32| human(v * 60);
+    let mut all = vec![row("", Heat(traces, minutes))];
+    all.extend(marks);
+    all.push(pick(c, "На графике", &[5, 15, 30, 60, 120], c.temps_span, length, |c, v| c.temps_span = v));
+    all.push(row("Выбрать датчики", Do(Action::Section(TEMPS))));
+    all.push(row("Замер", Head));
+    if let Some(began) = heat::began() {
+        all.push(row("Идёт", Value(clock((video::now() - began) / SEC))));
+    }
+    all.extend([
+        row(heat::measure_label(), Do(Action::Heat)),
+        row("Итог и график сохранятся в Температуры.csv", Note),
+        row("рядом с роликами. Замер FPS пишет их тоже.", Note),
+        open(Page::Heats, "сравнить"),
+    ]);
+    all
+}
+
+/// Замеры температур: у каждого выбранного датчика свой график.
+fn heats(c: &Config) -> Vec<Row> {
+    let runs = heat::runs();
+    if runs.is_empty() {
+        return vec![row("Замеров пока нет.", Note)];
+    }
+    let mut chosen = heat::COMPARED.lock().unwrap().clone();
+    chosen.retain(|i| *i < runs.len());
+    chosen.sort_by_key(|i| std::cmp::Reverse(*i)); // прежний слева, новый справа
+    let mut all = vec![];
+    for (n, s) in SENSORS.iter().enumerate().filter(|(_, s)| c.temps.iter().any(|id| id == s.id)) {
+        let known: Vec<_> = chosen.iter().filter_map(|i| runs[*i].sensors[n].as_ref()).collect();
+        if known.is_empty() || known.len() < chosen.len() {
+            continue; // в одном из замеров датчик молчал, сравнивать не с чем
+        }
+        let text = |value: fn(&(f32, f32, Vec<f32>)) -> f32| match &known[..] {
+            [a, b] => {
+                let (a, b) = (value(a), value(b));
+                format!("{a:.0}° → {b:.0}° ({:+.0}°)", b - a).replace('-', "−")
+            }
+            _ => format!("{:.0}°", value(known[0])),
+        };
+        all.push(row(s.name, Head));
+        all.push(row("", Chart(known.iter().map(|k| k.2.clone()).collect(), true)));
+        all.push(row("В среднем", Value(text(|k| k.0))));
+        all.push(row("Максимум", Value(text(|k| k.1))));
+    }
+    if !chosen.is_empty() && all.is_empty() {
+        all.push(row("У выбранных замеров нет общих датчиков.", Note));
+    }
+    all.push(row("Выберите два замера", Head));
+    all.extend(runs.iter().enumerate().map(|(i, run)| {
+        let high = run.sensors.iter().flatten().map(|s| s.1).fold(0.0, f32::max);
+        let name = if run.name.is_empty() { tr("без игры") } else { run.name.clone() };
+        row(
+            format!("{high:.0}°, {}, {name}", run.date.get(..10).unwrap_or("")),
+            Switch(chosen.contains(&i), Action::Compare(&heat::COMPARED, i)),
+        )
+    }));
+    all
 }
 
 /// Как выглядит мониторинг. Пока эта страница открыта, его можно перетащить.
@@ -754,7 +928,7 @@ fn compared() -> Vec<Row> {
     chosen.sort_by_key(|i| std::cmp::Reverse(*i)); // прежний слева, новый справа
     let mut all = vec![];
     if !chosen.is_empty() {
-        all.push(row("", Chart(chosen.iter().map(|i| runs[*i].course.clone()).collect())));
+        all.push(row("", Chart(chosen.iter().map(|i| runs[*i].course.clone()).collect(), false)));
         for (name, value) in [
             ("Средний FPS", (|r: &Run| r.average) as fn(&Run) -> f32),
             ("1 % худших", |r| r.low1),
@@ -775,7 +949,7 @@ fn compared() -> Vec<Row> {
         let on = chosen.contains(&i);
         row(
             format!("{:.0} FPS, {}, {}", run.average, run.date.get(..5).unwrap_or(""), run.name),
-            Switch(on, Action::Compare(i)),
+            Switch(on, Action::Compare(&COMPARED, i)),
         )
     };
     all.extend(runs.iter().enumerate().map(one));
@@ -785,6 +959,10 @@ fn compared() -> Vec<Row> {
 fn voltages() -> Vec<Row> {
     let volt = |name: &str, v: f32| row(name, Value(format!("{v:.3} В").replace('.', ",")));
     let (card, others) = volts();
+    let others = others.map(|mut all| {
+        all.retain(|v| !v.warmth);
+        all
+    });
     let mut all = vec![row("Видеокарта", Head)];
     all.push(card.map_or_else(|| row("Драйвер напряжение не сообщает.", Note), |v| volt("Ядро", v)));
     let Some(others) = others else {

@@ -41,7 +41,9 @@ struct Table {
 }
 
 fn lines() -> impl Iterator<Item = Vec<&'static str>> {
-    include_str!("words.txt").lines().map(|line| line.split('|').collect())
+    // Файла два только ради размера: в GitHub их отправляют кусками до 64 КБ.
+    let all = [include_str!("words.txt"), include_str!("words_heat.txt")];
+    all.into_iter().flat_map(str::lines).map(|line| line.split('|').collect())
 }
 
 /// Включает язык из настроек.
@@ -206,6 +208,7 @@ mod tests {
             ("game.exe (не запущена)", "game.exe (not running)"),
             ("0,1% 17", "0.1% 17"),
             ("96 %", "96%"),
+            ("Процессор нагрелся до 96°", "Processor is at 96°"),
             ("Alt+F9 — остановить", "Alt+F9 to stop"),
             ("−5,3 Вт", "−5.3 W"),
             ("0:05,3", "0:05.3"),
@@ -227,7 +230,7 @@ mod tests {
             .map(|i| (Page::More, crate::settings::section(i, &settings)))
             .collect();
         parts.extend(
-            [Page::More, Page::Look, Page::Metrics, Page::Quit]
+            [Page::More, Page::Look, Page::Metrics, Page::Quit, Page::Temps, Page::Heats]
                 .map(|page| (page, crate::settings::rows(page, &settings))),
         );
         for (page, rows) in parts {
