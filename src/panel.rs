@@ -8,7 +8,7 @@ use crate::{
     canvas::{CENTER, Canvas, Hold, LEADING, RED, Rect, TRAILING, composed, stay_on_top},
     clips, clock,
     config::{Config, hotkey_text},
-    frames, game, human,
+    frames, game, heat, human,
     icon::{self, Icon},
     idle, memory,
     monitor::{PLACING, VOLTAGE, place, seat},
@@ -40,6 +40,7 @@ use windows::{
     core::{BOOL, Error, Interface, PCSTR, Result, s, w},
 };
 
+mod chart;
 mod glass;
 use glass::*;
 
@@ -292,6 +293,8 @@ impl Panel {
         self.active |= foreground;
         PLACING.store(self.page == Page::Look, Relaxed);
         VOLTAGE.store(self.page == Page::Volts, Relaxed);
+        let section = self.page == Page::More && settings::OPEN.load(Relaxed) == settings::TEMPS;
+        heat::WATCHING.store(self.page == Page::Temps || section, Relaxed);
         if !foreground && !self.under_mouse() {
             // Закреплённая панель, которой никто не занят, не должна отнимать видеокарту у игры.
             // Десяти кадров в секунду ей хватает, и экран под стеклом нужен только к ним.
@@ -312,7 +315,7 @@ impl Panel {
         self.stale |= replace(&mut self.exact, exact) != exact;
         // Показания датчиков меняются раз в секунду, громкость — всё время.
         let every = match self.page {
-            Page::Volts | Page::More => SEC,
+            Page::Volts | Page::Temps | Page::More => SEC,
             Page::Tune(..) => SEC / 10,
             _ => i64::MAX,
         };
@@ -437,8 +440,9 @@ impl Panel {
             Kind::Clip(..) => (58.0, 6.0),
             Kind::Picture(..) => (INNER * 9.0 / 16.0, 10.0),
             Kind::Range => (30.0, 4.0),
-            Kind::Chart(_) => (120.0, 10.0),
-            Kind::Value(_) => (24.0, 2.0),
+            Kind::Chart(..) => (120.0, 10.0),
+            Kind::Heat(..) => (170.0, 10.0),
+            Kind::Value(_) | Kind::Mark(..) => (24.0, 2.0),
             Kind::Note if matches!(self.rows.get(i + 1).map(|row| &row.kind), Some(Kind::Note)) => (20.0, 0.0),
             Kind::Note => (20.0, 10.0),
             Kind::Do(_) => (36.0, 10.0),
@@ -1192,37 +1196,14 @@ impl Panel {
                     let inside = Rect { x: r.x + 12.0, w: r.w - 24.0, ..cell };
                     g.raw(ink, typed.as_ref().unwrap_or(name), inside);
                 }
-                Kind::Chart(lines) => {
-                    g.canvas.block(r, 10.0, ink, 0.08);
-                    let top = lines.iter().flatten().fold(1.0f32, |top, v| top.max(*v)) * 1.1;
-                    if lines.iter().all(|line| line.len() < 2) {
-                        g.text(ink, "У старых замеров графика нет", Font::Small, CENTER, r, 0.85);
-                    }
-                    let inside = Rect { x: r.x + 10.0, y: r.y + 24.0, w: r.w - 20.0, h: r.h - 34.0 };
-                    for (n, line) in lines.iter().enumerate() {
-                        let name = ["раньше", "позже"][n];
-                        let color = LINES[n];
-                        if lines.len() == 2 {
-                            let x = r.x + 10.0 + 80.0 * n as f32;
-                            g.canvas.fill(x, r.y + 11.0, 12.0, 4.0, color, 1.0);
-                            g.text(
-                                ink,
-                                name,
-                                Font::Small,
-                                LEADING,
-                                Rect { x: x + 17.0, y: r.y + 3.0, w: 60.0, h: 20.0 },
-                                0.9,
-                            );
-                        }
-                        let step = inside.w / (line.len().max(2) - 1) as f32;
-                        let at =
-                            |(i, v): (usize, &f32)| (inside.x + i as f32 * step, inside.y + inside.h * (1.0 - v / top));
-                        let points: Vec<_> = line.iter().enumerate().map(at).collect();
-                        g.canvas.line(&points, color, 1.0, 2.0);
-                    }
-                    let mark = Rect { x: r.x, y: r.y + 3.0, w: r.w - 10.0, h: 20.0 };
-                    g.text(ink, &format!("до {:.0} FPS", top / 1.1), Font::Small, TRAILING, mark, 0.85);
+                Kind::Mark(color, value) => {
+                    g.canvas.fill(r.x, r.y + 10.0, 12.0, 4.0, *color, 1.0);
+                    g.text(ink, &row.text, Font::Label, LEADING, Rect { x: r.x + 20.0, w: 150.0, ..r }, 1.0);
+                    let value_place = Rect { x: r.x + 170.0, w: r.w - 170.0, ..r };
+                    g.text(ink, value, Font::Value, TRAILING, value_place, 1.0);
                 }
+                Kind::Heat(traces, minutes) => chart::heat(g, ink, r, traces, *minutes),
+                Kind::Chart(lines, warm) => chart::runs(g, ink, r, lines, *warm),
                 Kind::Do(_) => {
                     g.canvas.fill(r.x, r.y, r.w, r.h, ink, if self.hover == Some(Line(i)) { 0.1 } else { 0.06 });
                     g.text(ink, &row.text, Font::Label, CENTER, r, 1.0);
@@ -1262,6 +1243,7 @@ impl Drop for Panel {
         self.deafen();
         PLACING.store(false, Relaxed);
         VOLTAGE.store(false, Relaxed);
+        heat::WATCHING.store(false, Relaxed);
         PANEL.store(0, Relaxed);
         let _ = unsafe { DestroyWindow(self.window) };
     }
@@ -1277,7 +1259,8 @@ unsafe fn field(unit: f32) -> RECT {
 
 /// Строка, которую нельзя ни нажать, ни выбрать.
 fn dead(kind: &Kind) -> bool {
-    matches!(kind, Kind::Head | Kind::Note | Kind::Value(_) | Kind::Level(_) | Kind::Picture(..) | Kind::Chart(_))
+    use Kind::*;
+    matches!(kind, Head | Note | Value(_) | Mark(..) | Level(_) | Picture(..) | Chart(..) | Heat(..))
 }
 
 /// Где на полосе куска этот момент ролика.
@@ -1285,9 +1268,6 @@ fn place_of(edit: &clips::Edit, seconds: f64) -> f32 {
     let length = edit.movie.as_ref().map_or(1.0, |movie| movie.seconds.max(0.1));
     PAD + INNER * (seconds / length).clamp(0.0, 1.0) as f32
 }
-
-/// Линии на графике сравнения: прежний замер и новый. Видны и на тёмном стекле, и на светлом.
-const LINES: [[f32; 3]; 2] = [[0.95, 0.6, 0.15], [0.2, 0.6, 1.0]];
 
 /// Место значения на шкале с делениями, 0…1. Значения из otkat.ini могут стоять и между делениями.
 fn position(marks: &[u32], value: u32) -> f32 {
