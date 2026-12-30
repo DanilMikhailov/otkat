@@ -158,8 +158,17 @@ pub struct Config {
     pub chime: u32,
     /// Переспрашивать перед выходом.
     pub ask_exit: bool,
-    /// При скольких градусах видеокарты предупреждать. Ноль — никогда.
+    /// При скольких градусах видеокарты, процессора и накопителя предупреждать. Ноль — никогда.
     pub heat: u32,
+    pub heat_cpu: u32,
+    pub heat_ssd: u32,
+    /// Датчики на графиках температур, см. heat::SENSORS.
+    pub temps: Vec<String>,
+    /// Когда следить за температурами: 0 — никогда, 1 — в игре, 2 — всегда. И сколько минут на графике.
+    pub temps_log: u32,
+    pub temps_span: u32,
+    /// Начать и закончить замер температур.
+    pub temps_key: String,
     /// Откуда брать обновления: папка или ссылка. Пусто — с GitHub, где собрана программа, «0» — ниоткуда. И ставить ли их, не спрашивая.
     pub update: String,
     pub update_auto: bool,
@@ -168,7 +177,8 @@ pub struct Config {
 }
 
 /// Что показывать, пока не выбрали своё. Полный список — в monitor.rs.
-const METRICS: &str = "fps average low1 graph gpu gpu_temp gpu_clock gpu_power vram cpu cpu_clock cpu_power ram";
+const METRICS: &str =
+    "fps average low1 graph gpu gpu_temp gpu_clock gpu_power vram cpu cpu_temp cpu_clock cpu_power ram";
 
 impl Default for Config {
     fn default() -> Self {
@@ -224,6 +234,12 @@ impl Default for Config {
             chime: 60,
             ask_exit: true,
             heat: 90,
+            heat_cpu: 95,
+            heat_ssd: 0,
+            temps: ["gpu_temp", "gpu_hot", "cpu_temp"].map(String::from).into(),
+            temps_log: 1,
+            temps_span: 15,
+            temps_key: String::new(),
             update: String::new(),
             update_auto: true,
             measure_key: "Alt+F7".into(),
@@ -259,6 +275,12 @@ impl Config {
                 "chime" => c.chime = num(c.chime, 0, 100),
                 "ask_exit" => c.ask_exit = flag(c.ask_exit),
                 "heat" => c.heat = num(c.heat, 0, 120),
+                "heat_cpu" => c.heat_cpu = num(c.heat_cpu, 0, 120),
+                "heat_ssd" => c.heat_ssd = num(c.heat_ssd, 0, 120),
+                "temps" => c.temps = names(),
+                "temps_log" => c.temps_log = num(c.temps_log, 0, 2),
+                "temps_span" => c.temps_span = num(c.temps_span, 1, 120),
+                "temps_key" => c.temps_key = value.into(),
                 "screens" => c.screens = names(),
                 "sound" => c.sound = names(),
                 "mic" => c.mic = names(),
@@ -491,8 +513,9 @@ impl fmt::Display for Config {
              panel_place = {}\r\n\
              ; Мониторинг: 1 - показывать, клавиша и что показывать:\r\n\
              ; fps average low1 low01 graph, gpu gpu_temp gpu_clock gpu_power vram,\r\n\
-             ; cpu cpu_clock cpu_power cores, ram battery battery_power board disk net time,\r\n\
-             ; напряжения: gpu_volt cpu_volt ram_volt v12.\r\n\
+             ; cpu cpu_clock cpu_power cores, ram battery battery_power disk net time,\r\n\
+             ; напряжения: gpu_volt cpu_volt ram_volt v12,\r\n\
+             ; температуры: gpu_temp gpu_hot gpu_mem cpu_temp ssd_temp board temp_graph.\r\n\
              monitor = {}\r\n\
              monitor_key = {}\r\n\
              metrics = {}\r\n\
@@ -506,8 +529,16 @@ impl fmt::Display for Config {
              ; 1 - только пока идёт игра, 1 - виден и в роликах.\r\n\
              monitor_games = {}\r\n\
              monitor_clip = {}\r\n\
-             ; При скольких градусах видеокарты предупреждать в игре. 0 - никогда.\r\n\
+             ; При скольких градусах видеокарты, процессора и накопителя предупреждать. 0 - никогда.\r\n\
              heat = {}\r\n\
+             heat_cpu = {}\r\n\
+             heat_ssd = {}\r\n\
+             ; Графики температур: какие датчики (gpu_temp gpu_hot gpu_mem cpu_temp ssd_temp board),\r\n\
+             ; когда следить (0 - никогда, 1 - в игре, 2 - всегда), сколько минут видно и клавиша замера.\r\n\
+             temps = {}\r\n\
+             temps_log = {}\r\n\
+             temps_span = {}\r\n\
+             temps_key = {}\r\n\
              ; Откуда брать обновления: папка с otkat.exe, ссылка https на него или хранилище GitHub: автор/название.\r\n\
              ; Пусто - оттуда, где собрана программа, 0 - не обновляться. Ниже: 1 - ставить их, не спрашивая.\r\n\
              update = {}\r\n\
@@ -565,6 +596,12 @@ impl fmt::Display for Config {
             self.monitor_games as u8,
             self.monitor_clip as u8,
             self.heat,
+            self.heat_cpu,
+            self.heat_ssd,
+            names(&self.temps),
+            self.temps_log,
+            self.temps_span,
+            self.temps_key,
             self.update,
             self.update_auto as u8,
             self.measure_key

@@ -140,10 +140,19 @@ impl Sensors {
         let Some(now) = now else { return vec![] };
         let real = |number| unsafe { now.get::<f64>(number) }.filter(|v| *v > 0.0);
         let whole = |number| unsafe { now.get::<i32>(number) }.map(f64::from).filter(|v| *v > 0.0);
+        // Температура памяти есть в более новой версии тех же показаний.
+        let newer = || unsafe {
+            let query: unsafe extern "system" fn(Object, PCWSTR, *mut Object) -> i32 = transmute(now.method(2));
+            let mut newer = null_mut();
+            ok(query(now.0, w!("IADLXGPUMetrics1"), &mut newer))?;
+            Item((!newer.is_null()).then_some(newer)?).get::<f64>(15).filter(|v| *v > 0.0)
+        };
         let all = [
             ("gpu", unsafe { now.get(4) }),
             ("gpu_clock", whole(5)),
             ("gpu_temp", real(7)),
+            ("gpu_hot", real(8)),
+            ("gpu_mem", newer()),
             ("gpu_volt", whole(13).map(|mv| mv / 1000.0)),
             ("gpu_power", real(10).or_else(|| real(9))), // вся плата, а если карта её не меряет — только кристалл
         ];
