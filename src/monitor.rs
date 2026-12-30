@@ -9,7 +9,7 @@ use crate::{
     canvas::{Canvas, Hold, LEADING, RED, Rect, TRAILING, composed, stay_on_top},
     clock,
     config::Config,
-    current, folder,
+    current, fail, folder,
     frames::{self, Pace},
     game,
     lhm::{self, Volt},
@@ -137,7 +137,7 @@ pub fn wake() {
                 if TOLD.swap(true, Relaxed) {
                     log(format!("Мониторинг: {e}"));
                 } else {
-                    note("Мониторинг прервался", format!("Через несколько секунд он попробует снова. {e}"));
+                    fail("Мониторинг прервался", format!("Через несколько секунд он попробует снова. {e}"));
                 }
                 thread::sleep(Duration::from_secs(5)); // могли обновлять драйвер видеокарты
             }
@@ -172,7 +172,7 @@ unsafe fn listen() -> Option<frames::Listener> {
     if let Err(e) = &started {
         log(format!("Кадры игр не видны: {e}"));
         if frames::allowed() && !TOLD.swap(true, Relaxed) {
-            note("Точного FPS пока нет", LATE.into());
+            fail("Точного FPS пока нет", LATE.into());
         }
     }
     started.ok()
@@ -300,7 +300,7 @@ unsafe fn poll(owner: Weak<()>) -> Result<()> {
         if burning == 3 {
             beep(false);
             let hint = "Проверьте вентиляторы и пыль или снизьте настройки графики.";
-            note(&format!("Видеокарта нагрелась до {degrees:.0}°"), hint.into());
+            fail(&format!("Видеокарта нагрелась до {degrees:.0}°"), hint.into());
         }
         seen.extend(values.keys().copied());
         *HARDWARE.lock().unwrap() = (values, sensors.cores.clone());
@@ -779,7 +779,7 @@ impl Drop for Overlay {
 }
 
 /// Вместе эти два свойства пропускают мышь сквозь окно к игре.
-const GHOST: WINDOW_EX_STYLE = WINDOW_EX_STYLE(WS_EX_LAYERED.0 | WS_EX_TRANSPARENT.0);
+pub const GHOST: WINDOW_EX_STYLE = WINDOW_EX_STYLE(WS_EX_LAYERED.0 | WS_EX_TRANSPARENT.0);
 
 /// Линия графика за `SPAN` до момента `end`: отрезки точек, место по ширине и длительность кадра.
 /// Время поделено на доли раз и навсегда, а не от правого края: точка живёт одной высотой и просто едет влево.
@@ -905,9 +905,9 @@ pub fn measure() {
         beep(pid.is_some());
         return match pid {
             Some(_) => wake(),
-            None if exact => note("Замер не начался", "Нажмите клавишу замера, когда игра впереди.".into()),
-            None if frames::allowed() => note("Замер не начался", LATE.into()),
-            None => note("Замер не начался", "Сначала разрешите точный FPS: Другие настройки → Мониторинг.".into()),
+            None if exact => fail("Замер не начался", "Нажмите клавишу замера, когда игра впереди.".into()),
+            None if frames::allowed() => fail("Замер не начался", LATE.into()),
+            None => fail("Замер не начался", "Сначала разрешите точный FPS: Настройки → Мониторинг.".into()),
         };
     };
     // Пока держим замок, поток мониторинга не закроется и не забудет кадры.
@@ -915,7 +915,7 @@ pub fn measure() {
     drop(current);
     let Some(pace) = times.last().and_then(|last| frames::pace(&times, *last)) else {
         beep(false);
-        return note("Замер не удался", format!("{}: не видно ни одного кадра.", m.name));
+        return fail("Замер не удался", format!("{}: не видно ни одного кадра.", m.name));
     };
     beep(true);
     let seconds = (times[times.len() - 1] - times[0]) as f32 / SEC as f32;
@@ -923,7 +923,7 @@ pub fn measure() {
     let result = format!("{}, {}\nСредний FPS {average}, 1 % — {low1}, 0,1 % — {low01}", m.name, clock(seconds as i64));
     match write(&m, &pace, &times, seconds) {
         Ok(()) => note("Замер готов", result),
-        Err(e) => note("Замер готов, но не записан", format!("{result}\nЗамеры.csv: {e}")),
+        Err(e) => fail("Замер готов, но не записан", format!("{result}\nЗамеры.csv: {e}")),
     }
 }
 

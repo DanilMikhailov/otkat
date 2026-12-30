@@ -171,7 +171,7 @@ fn fit<'a>(shape: &[&str], text: &'a str) -> Option<Vec<&'a str>> {
     // Перед единицей измерения бывает только число: «5 с» — секунды, а «Вход с» — нет.
     let unit = first.is_empty() && middle.is_empty() && last.chars().count() <= 16 && last.starts_with(' ');
     let digits = |s: &str| s.chars().all(|c| c.is_ascii_digit() || ",.−".contains(c));
-    let named = [" (не", " не "].iter().any(|word| last.starts_with(word));
+    let named = [" (не", " не ", " — "].iter().any(|word| last.starts_with(word));
     (found.iter().all(|s| !s.is_empty()) && (!unit || named || digits(found[0]))).then_some(found)
 }
 
@@ -206,6 +206,7 @@ mod tests {
             ("game.exe (не запущена)", "game.exe (not running)"),
             ("0,1% 17", "0.1% 17"),
             ("96 %", "96%"),
+            ("Alt+F9 — остановить", "Alt+F9 to stop"),
             ("−5,3 Вт", "−5.3 W"),
             ("0:05,3", "0:05.3"),
             ("Вырезать 0:05,3", "Cut 0:05.3"),
@@ -222,8 +223,15 @@ mod tests {
     fn nothing_is_left_in_russian() {
         let en = Table::new(ENGLISH);
         let settings = crate::config::Config::default();
-        for page in [Page::More, Page::Panel, Page::Monitor, Page::Metrics, Page::Keys, Page::Files, Page::Share] {
-            for row in crate::settings::rows(page, &settings) {
+        let mut parts: Vec<_> = (0..crate::settings::SECTIONS.len())
+            .map(|i| (Page::More, crate::settings::section(i, &settings)))
+            .collect();
+        parts.extend(
+            [Page::More, Page::Look, Page::Metrics, Page::Quit]
+                .map(|page| (page, crate::settings::rows(page, &settings))),
+        );
+        for (page, rows) in parts {
+            for row in rows {
                 let mut all = vec![page.title().to_string(), row.text];
                 if let Kind::Pick(values, _) = row.kind {
                     all.extend(values.into_iter().map(|v| v.0));
