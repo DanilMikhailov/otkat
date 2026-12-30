@@ -1,0 +1,103 @@
+//! Свои звуки программы. Они считаются здесь же, поэтому не зависят от звуковой схемы Windows, а в микшере громкости
+//! у них отдельный ползунок «Откат».
+
+use std::{
+    f32::consts::TAU,
+    sync::atomic::{AtomicU32, Ordering::Relaxed},
+    thread,
+};
+use windows::{
+    Win32::Media::Audio::{PlaySoundW, SND_MEMORY, SND_NODEFAULT, SND_SYNC},
+    core::PCWSTR,
+};
+
+const RATE: u32 = 48_000;
+
+/// Громкость в процентах, ноль — молчать.
+pub static VOLUME: AtomicU32 = AtomicU32::new(60);
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Tune {
+    /// Обычная запись началась. Короткий: запись ждёт, пока он отзвучит.
+    Start,
+    Done,
+    Mark,
+    Bad,
+}
+
+/// Сколько звучит начало записи, в секундах.
+pub const START: f32 = 0.26;
+
+/// Ноты: частота, начало, как долго гаснет, громкость.
+fn notes(tune: Tune) -> &'static [(f32, f32, f32, f32)] {
+    match tune {
+        Tune::Start => &[(659.3, 0.0, 0.07, 0.8), (987.8, 0.08, 0.05, 1.0)],
+        Tune::Done => &[(784.0, 0.0, 0.16, 0.7), (1046.5, 0.09, 0.2, 0.8), (1568.0, 0.18, 0.34, 0.9)],
+        Tune::Mark => &[(1318.5, 0.0, 0.05, 0.8)],
+        Tune::Bad => &[(392.0, 0.0, 0.14, 1.0), (311.1, 0.14, 0.24, 1.0)],
+    }
+}
+
+/// Не задерживает того, кто попросил.
+pub fn play(tune: Tune) {
+    let volume = VOLUME.load(Relaxed);
+    if volume > 0 {
+        thread::spawn(move || {
+            let sound = wave(tune, volume as f32 / 100.0);
+            let _ = unsafe { PlaySoundW(PCWSTR(sound.as_ptr() as _), None, SND_MEMORY | SND_SYNC | SND_NODEFAULT) };
+        });
+    }
+}
+
+/// Файл WAV целиком: 48 кГц, моно, 16 бит.
+fn wave(tune: Tune, volume: f32) -> Vec<u8> {
+    let notes = notes(tune);
+    let long = notes.iter().map(|n| n.1 + n.2 * 6.0).fold(0.0, f32::max);
+    let long = if tune == Tune::Start { START } else { long };
+    let count = (long * RATE as f32) as u32;
+    let mut all = Vec::with_capacity(44 + count as usize * 2);
+    all.extend(b"RIFF");
+    all.extend((36 + count * 2).to_le_bytes());
+    all.extend(b"WAVEfmt ");
+    all.extend(16u32.to_le_bytes());
+    all.extend([1u16, 1].map(u16::to_le_bytes).as_flattened()); // PCM, один канал
+    all.extend([RATE, RATE * 2].map(u32::to_le_bytes).as_flattened());
+    all.extend([2u16, 16].map(u16::to_le_bytes).as_flattened());
+    all.extend(b"data");
+    all.extend((count * 2).to_le_bytes());
+    for i in 0..count {
+        let t = i as f32 / RATE as f32;
+        let tone = |&(pitch, from, fade, loud): &(f32, f32, f32, f32)| {
+            let t = t - from;
+            if t < 0.0 {
+                return 0.0;
+            }
+            // Мягкий колокольчик: обертоны гаснут быстрее основного тона, а начало не щёлкает.
+            let wave = |k: f32, part: f32| part * (TAU * pitch * k * t).sin() * (-t * k / fade).exp();
+            (t / 0.004).min(1.0) * loud * (wave(1.0, 1.0) + wave(2.0, 0.35) + wave(3.0, 0.12))
+        };
+        let end = ((long - t) / 0.01).min(1.0); // и конец не щёлкает
+        let v = notes.iter().map(tone).sum::<f32>() * 0.32 * volume * end;
+        all.extend(((v.clamp(-1.0, 1.0) * i16::MAX as f32) as i16).to_le_bytes());
+    }
+    all
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sounds_are_whole_files_without_clipping() {
+        for tune in [Tune::Start, Tune::Done, Tune::Mark, Tune::Bad] {
+            let sound = wave(tune, 1.0);
+            let size = |at: usize| u32::from_le_bytes(sound[at..at + 4].try_into().unwrap()) as usize;
+            assert_eq!((size(4), size(40)), (sound.len() - 8, sound.len() - 44));
+            let loud =
+                |s: &[u8]| s.as_chunks::<2>().0.iter().map(|v| i16::from_le_bytes(*v).unsigned_abs()).max().unwrap();
+            assert!((3000..32000).contains(&loud(&sound[44..])), "{}", loud(&sound[44..]));
+            assert!(loud(&sound[sound.len() - 20..]) < 200); // кончается тишиной
+            assert!(loud(&wave(tune, 0.25)[44..]) * 3 < loud(&sound[44..]));
+        }
+    }
+}

@@ -1,17 +1,21 @@
 //! Описание всех настроек. По нему рисуются страницы панели и строится меню значка у часов.
 
-use crate::words::LANGS;
+use crate::icon::Icon;
+use crate::words::{LANGS, tr};
 use crate::{
-    FPS, MBPS, SECONDS, amd, audio, autostart,
+    FPS, MBPS, RECORDING, SECONDS, amd, audio, autostart,
     clips::{self, Act},
     clock,
     codec::CODECS,
-    config::{Config, Profile, flip},
-    folder, frames, game, human, memory,
+    config::{Config, DIAMOND, Profile, flip},
+    folder, frames, game, human, install, memory,
     monitor::{ABSENT, COMPARED, METRICS, Run, measure_label, runs, volts},
     names, sensors, update, video,
 };
-use std::path::PathBuf;
+use std::{
+    path::PathBuf,
+    sync::atomic::{AtomicUsize, Ordering::Relaxed},
+};
 use windows::Win32::Media::Audio::{EDataFlow, eCapture, eRender};
 
 const SHORT: [u32; 7] = [10, 15, 20, 30, 45, 60, 90];
@@ -44,15 +48,16 @@ pub enum Page {
     Screens,
     Sound,
     Mic,
+    /// Все настройки одним списком; какой раздел раскрыт, помнит OPEN.
     More,
-    Panel,
-    Monitor,
+    /// Как выглядит мониторинг и где стоит.
+    Look,
     Metrics,
     Volts,
+    /// Какие программы считать играми.
     Games,
-    Keys,
-    Files,
-    Share,
+    /// Точно ли выйти.
+    Quit,
     /// Сохранённые ролики и один из них по номеру в списке.
     Clips,
     Clip(usize),
@@ -62,7 +67,6 @@ pub enum Page {
     Runs,
     /// Настройка одного источника: микрофон ли это и который он среди выбранных.
     Tune(bool, usize),
-    Update,
 }
 
 /// О чём просят программу.
@@ -94,9 +98,17 @@ pub enum Action {
     Limit(u32),
     /// Открыть панель на этой странице.
     Open(Page),
+    /// Открыть настройки на этом разделе.
+    Section(usize),
     Apply(Box<Config>),
+    /// Добавить программу в меню «Пуск» и в список установленных или убрать оттуда.
+    Install(bool),
+    /// Показать, как выглядит и звучит уведомление.
+    Try,
     Close,
+    /// Попросили выйти и подтвердили это.
     Exit,
+    Leave,
 }
 
 pub struct Row {
@@ -105,6 +117,10 @@ pub struct Row {
 }
 
 pub enum Kind {
+    /// Раздел общего списка, номер в SECTIONS, и коротко о том, что в нём выбрано.
+    Section(usize, String),
+    /// Ползунок: где он стоит, 0…1, как его двигать и что написать справа.
+    Slide(fn(&Config) -> f32, fn(&mut Config, f32), fn(&Config) -> String),
     Head,
     Note,
     /// Показание справа от названия.
@@ -141,18 +157,14 @@ impl Page {
             Page::Screens => "Экраны",
             Page::Sound => "Звук",
             Page::Mic => "Микрофон",
-            Page::More => "Другие настройки",
-            Page::Panel => "Панель",
-            Page::Monitor => "Мониторинг",
+            Page::More => "Настройки",
+            Page::Look => "Вид мониторинга",
             Page::Metrics => "Что показывать",
             Page::Volts => "Напряжения",
-            Page::Games => "Игры",
-            Page::Keys => "Клавиши",
-            Page::Files => "Файлы",
-            Page::Share => "Сжатие для чатов",
+            Page::Games => "Что считать игрой",
+            Page::Quit => "Выход",
             Page::Tune(true, _) => "Микрофон",
             Page::Tune(false, _) => "Источник звука",
-            Page::Update => "Обновление",
             Page::Clips => "Ролики",
             Page::Clip(_) => "Ролик",
             Page::Game(_) => "Настройки игры",
@@ -163,14 +175,11 @@ impl Page {
     /// Куда ведёт возврат.
     pub fn parent(self) -> Self {
         match self {
-            Page::Main | Page::Screens | Page::Sound | Page::Mic | Page::More | Page::Clips => Page::Main,
             Page::Clip(_) => Page::Clips,
-            Page::Game(_) => Page::Games,
-            Page::Runs => Page::Monitor,
             Page::Tune(true, _) => Page::Mic,
             Page::Tune(false, _) => Page::Sound,
-            Page::Metrics | Page::Volts => Page::Monitor,
-            _ => Page::More,
+            Page::Look | Page::Metrics | Page::Volts | Page::Runs | Page::Games | Page::Game(_) => Page::More,
+            _ => Page::Main,
         }
     }
 }
@@ -249,47 +258,23 @@ pub fn rows(page: Page, c: &Config) -> Vec<Row> {
             all
         }
         Page::More => {
-            let on = autostart::on();
-            let height = |v: u32| if v == 0 { "как у экрана".into() } else { v.to_string() };
-            let folder = folder().file_name().map_or(String::new(), |n| n.to_string_lossy().into());
-            vec![
-                row("Запускать вместе с Windows", Switch(on, Action::Autostart(!on))),
-                pick(
-                    c,
-                    "Язык",
-                    &[0, 1, 2, 3, 4, 5, 6],
-                    c.language,
-                    |v| LANGS[v as usize].1.into(),
-                    |c, v| c.language = v,
-                ),
-                pick(c, "Короткий повтор", &SHORT, c.short, human, |c, v| c.short = v),
-                pick(c, "Высота видео", &HEIGHTS, c.height, height, |c, v| c.height = v),
-                open(Page::Panel, if c.pinned { "закреплена" } else { &c.panel_key }),
-                open(Page::Monitor, if c.monitor { "включён" } else { "выключен" }),
-                open(Page::Games, if c.only_games { "съёмка только в игре" } else { "съёмка всегда" }),
-                open(Page::Keys, &c.hotkey),
-                open(Page::Files, folder),
-                open(Page::Share, format!("до {} МБ", c.limit)),
-                open(Page::Update, if update::staged() { "готово" } else { env!("CARGO_PKG_VERSION") }),
-            ]
+            let open = OPEN.load(Relaxed);
+            let unfold = |i: usize| if i == open { section(i, c) } else { vec![] };
+            sections(c).into_iter().enumerate().flat_map(|(i, head)| [head].into_iter().chain(unfold(i))).collect()
         }
-        Page::Panel => {
-            let glass = |v: u32| ["жидкое", "матовое"][v as usize].into();
-            let mut all = vec![
-                switch(c, "Закрепить на экране", c.pinned, |c| c.pinned = !c.pinned),
-                row("Не закроется, когда вы вернётесь в игру.", Note),
-                row("Открыть и закрыть", Key(|c| &mut c.panel_key)),
-                pick(c, "Стекло", &[0, 1], c.matte as u32, glass, |c, v| c.matte = v == 1),
-                pick(c, "Размер", &[75, 100, 125, 150], c.panel_scale, percent, |c, v| c.panel_scale = v),
-                row("Двигайте панель мышью за пустое место,", Note),
-                row("она запомнит, где стояла.", Note),
-            ];
-            if c.panel_place.is_some() {
-                all.push(row("Вернуть на обычное место", Do(with(c, |c| c.panel_place = None))));
+        Page::Look => look(c),
+        Page::Quit => {
+            let mut all = vec![];
+            if RECORDING.load(Relaxed) != 0 {
+                all.push(row("Идёт запись. Она остановится и сохранится.", Note));
             }
+            all.push(row(format!("Последние {} пропадут, если их", human(c.seconds)), Note));
+            all.push(row("не сохранить, а клавиши перестанут работать.", Note));
+            all.push(row("Выйти из «Отката»", Do(Action::Leave)));
+            all.push(row("Остаться", Do(Action::Open(Page::Main))));
+            all.push(switch(c, "Больше не спрашивать", !c.ask_exit, |c| c.ask_exit = !c.ask_exit));
             all
         }
-        Page::Monitor => overlay(c),
         Page::Metrics => {
             let (mut all, absent) = (vec![], ABSENT.lock().unwrap().clone());
             for (title, metrics) in METRICS {
@@ -308,79 +293,11 @@ pub fn rows(page: Page, c: &Config) -> Vec<Row> {
         Page::Game(i) => profile(c, i),
         Page::Runs => compared(),
         Page::Tune(mic, i) => source(c, mic, i),
-        Page::Update => {
-            let mut all = vec![row("Эта версия", Value(env!("CARGO_PKG_VERSION").into()))];
-            let state = update::state();
-            if !state.is_empty() {
-                all.push(row(state, Note));
-            }
-            if update::staged() {
-                all.push(row("Перезапустить сейчас", Do(Action::Restart)));
-            }
-            let from = update::source(&c.update);
-            all.push(row("Откуда брать", Head));
-            if !from.is_empty() {
-                all.push(row(from, Note));
-            } else if update::HOME.is_none() {
-                all.push(row("Одно место на все ваши компьютеры: общая", Note));
-                all.push(row("папка или ссылка, где лежит otkat.exe.", Note));
-            }
-            // Собранная на GitHub знает своё место сама, выбирать нечего.
-            if update::HOME.is_some() {
-                all.push(switch(c, "Обновляться с GitHub", !from.is_empty(), |c| {
-                    c.update = if update::source(&c.update).is_empty() { "" } else { "0" }.into()
-                }));
-            } else {
-                all.push(row("Выбрать общую папку", Do(Action::UpdateFolder)));
-                all.push(row("Вставить скопированную ссылку", Do(Action::UpdateLink)));
-                if !from.is_empty() {
-                    all.push(row("Не обновлять", Do(with(c, |c| c.update.clear()))));
-                }
-            }
-            if !from.is_empty() {
-                all.push(switch(c, "Ставить без вопросов", c.update_auto, |c| {
-                    c.update_auto = !c.update_auto
-                }));
-                all.push(row("Заработает при следующем запуске, поэтому", Note));
-                all.push(row("ни игру, ни запись не прервёт.", Note));
-                all.push(row("Проверить и поставить", Do(Action::Update)));
-            }
-            all
-        }
         Page::Games => {
-            let now = game::name(i64::MAX);
             let mut all = vec![
-                switch(c, "Снимать только в игре", c.only_games, |c| c.only_games = !c.only_games),
-                row("Вне игры не тратит ни батарею, ни память.", Note),
-                row(now.map_or("Сейчас игры не видно.".into(), |name| format!("Сейчас идёт: {name}")), Note),
-                row("Свои настройки у игры", Head),
-            ];
-            let set = c.profiles.iter().enumerate().map(|(i, own)| {
-                let about = if own.count() == 0 {
-                    "как обычно".into()
-                } else {
-                    format!("изменено: {}", own.count())
-                };
-                row(&own.exe, Open(Page::Game(i), about))
-            });
-            all.extend(set);
-            let known = |exe: &String| c.profiles.iter().any(|p| p.exe.eq_ignore_ascii_case(exe));
-            match game::latest().filter(|exe| !known(exe)) {
-                Some(exe) => {
-                    let own = Profile { exe: exe.clone(), ..Profile::default() };
-                    all.push(row(format!("Добавить {exe}"), Do(with(c, |c| c.profiles.push(own)))));
-                }
-                None if c.profiles.is_empty() => {
-                    all.push(row("Качество, звук и мониторинг только для неё.", Note));
-                    all.push(row("Запустите игру, и её можно будет добавить.", Note));
-                }
-                None => {}
-            }
-            all.extend([
-                row("Что считать игрой", Head),
                 row("Любая программа во весь экран, кроме", Note),
                 row("браузеров и плееров. Ошибку поправьте здесь.", Note),
-            ]);
+            ];
             all.extend(game::programs(c).into_iter().map(|(exe, on)| {
                 switch(c, &exe, on, |c| {
                     let same = |n: &String| n.to_lowercase() == exe.to_lowercase();
@@ -391,7 +308,95 @@ pub fn rows(page: Page, c: &Config) -> Vec<Row> {
             }));
             all
         }
-        Page::Keys => vec![
+    }
+}
+
+/// Разделы общего списка.
+pub const SECTIONS: [(Icon, &str); 9] = [
+    (Icon::Camera, "Запись"),
+    (Icon::Speaker, "Звук и микрофон"),
+    (Icon::Bell, "Уведомления"),
+    (Icon::Gamepad, "Игры"),
+    (Icon::Gauge, "Мониторинг"),
+    (Icon::Keyboard, "Клавиши"),
+    (Icon::Folder, "Файлы"),
+    (Icon::Glass, "Панель"),
+    (Icon::Windows, "Программа"),
+];
+pub const KEYS: usize = 5;
+/// Раскрытый раздел. Номер за концом — ни один.
+pub static OPEN: AtomicUsize = AtomicUsize::new(usize::MAX);
+
+/// Раскрывает раздел или сворачивает его.
+pub fn unfold(i: usize) {
+    let now = OPEN.load(Relaxed);
+    OPEN.store(if now == i { usize::MAX } else { i }, Relaxed);
+}
+
+/// Заголовки разделов: что в них сейчас выбрано, видно без раскрытия.
+pub fn sections(c: &Config) -> Vec<Row> {
+    let about = |i| match i {
+        0 => c.codec.name().to_string(),
+        1 if c.mic.is_empty() => "без микрофона".into(),
+        1 => "с микрофоном".into(),
+        2 => notices(c.notices),
+        3 => if c.only_games { "съёмка только в игре" } else { "съёмка всегда" }.into(),
+        4 => if c.monitor { "включён" } else { "выключен" }.into(),
+        5 => c.hotkey.clone(),
+        6 => folder().file_name().map_or(String::new(), |n| n.to_string_lossy().into()),
+        7 => glass(c.matte as u32),
+        _ if update::staged() => "есть обновление".into(),
+        _ => env!("CARGO_PKG_VERSION").into(),
+    };
+    SECTIONS.iter().enumerate().map(|(i, (_, title))| row(*title, Section(i, about(i)))).collect()
+}
+
+fn notices(v: u32) -> String {
+    ["выключены", "свои", "как в Windows"][v as usize].into()
+}
+
+fn glass(v: u32) -> String {
+    ["жидкое", "матовое"][v as usize].into()
+}
+
+/// Строки одного раздела.
+pub fn section(i: usize, c: &Config) -> Vec<Row> {
+    match i {
+        0 => {
+            let height = |v: u32| if v == 0 { "как у экрана".into() } else { v.to_string() };
+            let codec = |v: u32| CODECS[v as usize].name().into();
+            vec![
+                pick(c, "Короткий повтор", &SHORT, c.short, human, |c, v| c.short = v),
+                pick(c, "Высота видео", &HEIGHTS, c.height, height, |c, v| c.height = v),
+                pick(c, "Сжатие видео", &[0, 1, 2], c.codec as u32, codec, |c, v| {
+                    c.codec = CODECS[v as usize]
+                }),
+                row("HEVC и AV1 чётче при том же размере файла,", Note),
+                row("но открывают их не все плееры и чаты.", Note),
+            ]
+        }
+        1 => vec![
+            open(Page::Sound, chosen(&c.sound)),
+            open(Page::Mic, chosen(&c.mic)),
+            switch(c, "Отдельные дорожки", c.split, |c| c.split = !c.split),
+            row("Компьютер и каждый микрофон — ещё и порознь.", Note),
+        ],
+        2 => vec![
+            pick(c, "Показывать", &[1, 2, 0], c.notices, notices, |c, v| c.notices = v),
+            row("Свои видны поверх игры, но не в роликах.", Note),
+            row(
+                "Громкость звуков",
+                Slide(
+                    |c| c.chime as f32 / 100.0,
+                    |c, at| c.chime = (at * 20.0).round() as u32 * 5,
+                    |c| if c.chime == 0 { "без звука".into() } else { percent(c.chime) },
+                ),
+            ),
+            row("Проверить", Do(Action::Try)),
+        ],
+        3 => games(c),
+        4 => overlay(c),
+        5 => vec![
             row("Полный повтор", Key(|c| &mut c.hotkey)),
             row("Короткий повтор", Key(|c| &mut c.short_key)),
             row("Запись: старт и стоп", Key(|c| &mut c.record)),
@@ -402,42 +407,155 @@ pub fn rows(page: Page, c: &Config) -> Vec<Row> {
             row("Щёлкните по строке и нажмите новые клавиши.", Note),
             row("Esc — отмена, Backspace — убрать клавишу.", Note),
         ],
-        Page::Files => {
-            let space = |v: u32| if v == 0 { "сколько есть".into() } else { format!("{v} ГБ") };
-            let codec = |v: u32| CODECS[v as usize].name().into();
-            let mut all = vec![
-                pick(c, "Сжатие видео", &[0, 1, 2], c.codec as u32, codec, |c, v| {
-                    c.codec = CODECS[v as usize]
-                }),
-                row("HEVC и AV1 чётче при том же размере файла,", Note),
-                row("но открывают их не все плееры и чаты.", Note),
-                pick(c, "Место на диске", &[0, 10, 25, 50, 100, 200, 500], c.space, space, |c, v| {
-                    c.space = v
-                }),
-                row("Старые повторы сверх этого удалятся насовсем.", Note),
-                row("Записи, фрагменты и всё, что вы переименовали,", Note),
-                row("останутся.", Note),
-                switch(c, "Название игры в имени файла", c.title, |c| c.title = !c.title),
-                switch(c, "Своя папка для каждой игры", c.folders, |c| c.folders = !c.folders),
-                row("Куда сохранять", Head),
-                row(folder().to_string_lossy(), Note),
-                row("Выбрать другую папку", Do(Action::PickFolder)),
-            ];
-            if !c.folder.is_empty() {
-                all.push(row("Вернуть папку «Откаты»", Do(with(c, |c| c.folder.clear()))));
+        6 => files(c),
+        7 => {
+            let mut all = vec![pick(c, "Стекло", &[0, 1], c.matte as u32, glass, |c, v| c.matte = v == 1)];
+            all.push(if c.matte {
+                let set = |c: &mut Config, at: f32| c.frost = (at * 100.0).round() as u32;
+                row("Матовость", Slide(|c| c.frost as f32 / 100.0, set, |c| percent(c.frost)))
+            } else {
+                row("Преломление", Slide(|c| (c.refraction - 1.0) / (DIAMOND - 1.0), bend, matter))
+            });
+            all.extend([
+                pick(c, "Размер", &[75, 100, 125, 150], c.panel_scale, percent, |c, v| c.panel_scale = v),
+                switch(c, "Закрепить на экране", c.pinned, |c| c.pinned = !c.pinned),
+                row("Двигайте панель мышью за пустое место,", Note),
+                row("она запомнит, где стояла.", Note),
+            ]);
+            if c.panel_place.is_some() {
+                all.push(row("Вернуть на обычное место", Do(with(c, |c| c.panel_place = None))));
             }
-            all.push(row("Открыть папку", Do(Action::Folder)));
             all
         }
-        Page::Share => vec![
-            pick(c, "Размер ролика", &LIMITS, c.limit, |v| format!("до {v} МБ"), |c, v| c.limit = v),
-            row("Discord без подписки принимает до 20 МБ.", Note),
-            switch(c, "Сразу сжимать каждый повтор", c.shrink, |c| c.shrink = !c.shrink),
-            row("Полный ролик тоже остаётся.", Note),
-            row("Сжать последний ролик", Do(Action::Shrink)),
-            row("Потом его можно вставить в чат: Ctrl+V.", Note),
-        ],
+        _ => program(c),
     }
+}
+
+/// Коротко о выбранных источниках.
+pub fn chosen(list: &[String]) -> String {
+    match list {
+        [] => "выключен".into(),
+        [one] if one == "1" => "как в Windows".into(),
+        [one] => one.clone(),
+        many => format!("устройств: {}", many.len()),
+    }
+}
+
+/// Известные вещества, к которым ползунок преломления слегка прилипает.
+const MATTER: [(f32, &str); 5] =
+    [(1.0, "воздух"), (1.33, "вода"), (1.52, "стекло"), (1.77, "сапфир"), (DIAMOND, "алмаз")];
+
+fn bend(c: &mut Config, at: f32) {
+    let n = 1.0 + at * (DIAMOND - 1.0);
+    let near = MATTER.iter().find(|(m, _)| (m - n).abs() < 0.022);
+    c.refraction = near.map_or((n * 100.0).round() / 100.0, |(m, _)| *m);
+}
+
+fn matter(c: &Config) -> String {
+    let n = tr(&format!("{:.2}", c.refraction).replace('.', ","));
+    let matter = MATTER.iter().find(|(m, _)| *m == c.refraction).map_or("", |m| m.1);
+    format!("{} {n}", tr(matter)).trim().into()
+}
+
+fn games(c: &Config) -> Vec<Row> {
+    let now = game::name(i64::MAX);
+    let mut all = vec![
+        switch(c, "Снимать только в игре", c.only_games, |c| c.only_games = !c.only_games),
+        row("Вне игры не тратит ни батарею, ни память.", Note),
+        open(Page::Games, ""),
+        row(now.map_or("Сейчас игры не видно.".into(), |name| format!("Сейчас идёт: {name}")), Note),
+        row("Свои настройки у игры", Head),
+    ];
+    let set = c.profiles.iter().enumerate().map(|(i, own)| {
+        let about =
+            if own.count() == 0 { "как обычно".into() } else { format!("изменено: {}", own.count()) };
+        row(&own.exe, Open(Page::Game(i), about))
+    });
+    all.extend(set);
+    let known = |exe: &String| c.profiles.iter().any(|p| p.exe.eq_ignore_ascii_case(exe));
+    match game::latest().filter(|exe| !known(exe)) {
+        Some(exe) => {
+            let own = Profile { exe: exe.clone(), ..Profile::default() };
+            all.push(row(format!("Добавить {exe}"), Do(with(c, |c| c.profiles.push(own)))));
+        }
+        None if c.profiles.is_empty() => {
+            all.push(row("Качество, звук и мониторинг только для неё.", Note));
+            all.push(row("Запустите игру, и её можно будет добавить.", Note));
+        }
+        None => {}
+    }
+    all
+}
+
+fn files(c: &Config) -> Vec<Row> {
+    let space = |v: u32| if v == 0 { "сколько есть".into() } else { format!("{v} ГБ") };
+    let mut all = vec![row(folder().to_string_lossy(), Note), row("Выбрать другую папку", Do(Action::PickFolder))];
+    if !c.folder.is_empty() {
+        all.push(row("Вернуть папку «Откаты»", Do(with(c, |c| c.folder.clear()))));
+    }
+    all.extend([
+        switch(c, "Название игры в имени файла", c.title, |c| c.title = !c.title),
+        switch(c, "Своя папка для каждой игры", c.folders, |c| c.folders = !c.folders),
+        pick(c, "Место на диске", &[0, 10, 25, 50, 100, 200, 500], c.space, space, |c, v| c.space = v),
+        row("Старые повторы сверх этого удалятся насовсем.", Note),
+        row("Записи, фрагменты и всё, что вы переименовали,", Note),
+        row("останутся.", Note),
+        row("Сжатие для чатов", Head),
+        pick(c, "Размер ролика", &LIMITS, c.limit, |v| format!("до {v} МБ"), |c, v| c.limit = v),
+        row("Discord без подписки принимает до 20 МБ.", Note),
+        switch(c, "Сразу сжимать каждый повтор", c.shrink, |c| c.shrink = !c.shrink),
+        row("Полный ролик тоже остаётся.", Note),
+    ]);
+    all
+}
+
+fn program(c: &Config) -> Vec<Row> {
+    let (auto, inside) = (autostart::on(), install::on());
+    let mut all = vec![
+        pick(c, "Язык", &[0, 1, 2, 3, 4, 5, 6], c.language, |v| LANGS[v as usize].1.into(), |c, v| c.language = v),
+        row("Запускать вместе с Windows", Switch(auto, Action::Autostart(!auto))),
+        row("В меню «Пуск» и списке программ", Switch(inside, Action::Install(!inside))),
+        row("Найдётся поиском Windows, а удалить можно", Note),
+        row("в «Установленных приложениях».", Note),
+        switch(c, "Спрашивать перед выходом", c.ask_exit, |c| c.ask_exit = !c.ask_exit),
+        row("Обновление", Head),
+        row("Эта версия", Value(env!("CARGO_PKG_VERSION").into())),
+    ];
+    let state = update::state();
+    if !state.is_empty() {
+        all.push(row(state, Note));
+    }
+    if update::staged() {
+        all.push(row("Перезапустить сейчас", Do(Action::Restart)));
+    }
+    let from = update::source(&c.update);
+    if !from.is_empty() {
+        all.push(row(from, Note));
+    } else if update::HOME.is_none() {
+        all.push(row("Одно место на все ваши компьютеры: общая", Note));
+        all.push(row("папка или ссылка, где лежит otkat.exe.", Note));
+    }
+    // Собранная на GitHub знает своё место сама, выбирать нечего.
+    if update::HOME.is_some() {
+        all.push(switch(c, "Обновляться с GitHub", !from.is_empty(), |c| {
+            c.update = if update::source(&c.update).is_empty() { "" } else { "0" }.into()
+        }));
+    } else {
+        all.push(row("Выбрать общую папку", Do(Action::UpdateFolder)));
+        all.push(row("Вставить скопированную ссылку", Do(Action::UpdateLink)));
+        if !from.is_empty() {
+            all.push(row("Не обновлять", Do(with(c, |c| c.update.clear()))));
+        }
+    }
+    if !from.is_empty() {
+        all.push(switch(c, "Ставить без вопросов", c.update_auto, |c| {
+            c.update_auto = !c.update_auto
+        }));
+        all.push(row("Заработает при следующем запуске, поэтому", Note));
+        all.push(row("ни игру, ни запись не прервёт.", Note));
+        all.push(row("Проверить и поставить", Do(Action::Update)));
+    }
+    all
 }
 
 fn percent(v: u32) -> String {
@@ -449,8 +567,8 @@ fn overlay(c: &Config) -> Vec<Row> {
     let all: usize = METRICS.iter().map(|group| group.1.len()).sum();
     let mut rows = vec![
         row("Показывать поверх игры", Switch(c.monitor, monitor(c))),
-        row("Клавиша", Key(|c| &mut c.monitor_key)),
         open(Page::Metrics, format!("{} из {all}", c.metrics.len())),
+        open(Page::Look, ""),
         open(Page::Volts, ""),
         pick(c, "О перегреве", &[0, 80, 85, 90, 95, 100], c.heat, heat, |c, v| c.heat = v),
         row("Предупредит в игре, если видеокарта горячее.", Note),
@@ -462,28 +580,10 @@ fn overlay(c: &Config) -> Vec<Row> {
         rows.push(row("Точного FPS нет: похоже, мешает античит игры.", Note));
         rows.push(row("Перезапустите её, не закрывая «Откат».", Note));
     }
-    let style = |v: u32| ["столбиком", "в строку"][v as usize].into();
-    let shade = |v: u32| if v == 0 { "нет".into() } else { percent(v) };
-    let color = |v: u32| COLORS.iter().find(|(_, rgb)| *rgb == v).map_or("свой", |c| c.0).into();
-    let mut corners = CORNERS.to_vec();
-    if !corners.iter().any(|(_, at)| *at == c.monitor_place) {
-        corners.push(("своё", c.monitor_place)); // перетащили мышью
-    }
-    let now = corners.iter().position(|(_, at)| *at == c.monitor_place).unwrap();
-    let corners = corners.into_iter().map(|(name, at)| (name.into(), with(c, |c| c.monitor_place = at)));
-    rows.extend([
-        row("Вид", Head),
-        pick(c, "Показатели", &[0, 1], c.monitor_row as u32, style, |c, v| c.monitor_row = v == 1),
-        row("Место", Pick(corners.collect(), now)),
-        row("Пока открыта эта страница, его можно", Note),
-        row("перетащить мышью.", Note),
-        pick(c, "Размер", &[75, 100, 125, 150, 200], c.monitor_scale, percent, |c, v| c.monitor_scale = v),
-        pick(c, "Фон", &[0, 25, 50, 75, 100], c.monitor_shade, shade, |c, v| c.monitor_shade = v),
-        pick(c, "Цвет", &COLORS.map(|c| c.1), c.monitor_color, color, |c, v| c.monitor_color = v),
-        pick(c, "Обновлять", &[1, 2, 4, 10], c.monitor_rate, |v| format!("{v} раз/с"), |c, v| c.monitor_rate = v),
-        switch(c, "Только пока идёт игра", c.monitor_games, |c| c.monitor_games = !c.monitor_games),
-        switch(c, "Виден в роликах", c.monitor_clip, |c| c.monitor_clip = !c.monitor_clip),
-    ]);
+    rows.push(switch(c, "Только пока идёт игра", c.monitor_games, |c| {
+        c.monitor_games = !c.monitor_games
+    }));
+    rows.push(switch(c, "Виден в роликах", c.monitor_clip, |c| c.monitor_clip = !c.monitor_clip));
     if let Some(limit) = sensors::limit() {
         let cap = |v: u32| if v == 0 { "нет".into() } else { format!("{v} FPS") };
         let mut caps = CAPS.to_vec();
@@ -500,7 +600,6 @@ fn overlay(c: &Config) -> Vec<Row> {
     }
     rows.extend([
         row("Замер", Head),
-        row("Начать и закончить", Key(|c| &mut c.measure_key)),
         row(measure_label(), Do(Action::Measure)),
         row("Средний FPS и худшие кадры запишет в файл", Note),
         row("Замеры.csv рядом с роликами.", Note),
@@ -509,7 +608,30 @@ fn overlay(c: &Config) -> Vec<Row> {
     rows
 }
 
-fn megabytes(bytes: u64) -> String {
+/// Как выглядит мониторинг. Пока эта страница открыта, его можно перетащить.
+fn look(c: &Config) -> Vec<Row> {
+    let style = |v: u32| ["столбиком", "в строку"][v as usize].into();
+    let shade = |v: u32| if v == 0 { "нет".into() } else { percent(v) };
+    let color = |v: u32| COLORS.iter().find(|(_, rgb)| *rgb == v).map_or("свой", |c| c.0).into();
+    let mut corners = CORNERS.to_vec();
+    if !corners.iter().any(|(_, at)| *at == c.monitor_place) {
+        corners.push(("своё", c.monitor_place)); // перетащили мышью
+    }
+    let now = corners.iter().position(|(_, at)| *at == c.monitor_place).unwrap();
+    let corners = corners.into_iter().map(|(name, at)| (name.into(), with(c, |c| c.monitor_place = at)));
+    vec![
+        pick(c, "Показатели", &[0, 1], c.monitor_row as u32, style, |c, v| c.monitor_row = v == 1),
+        row("Место", Pick(corners.collect(), now)),
+        row("Пока открыта эта страница, его можно", Note),
+        row("перетащить мышью.", Note),
+        pick(c, "Размер", &[75, 100, 125, 150, 200], c.monitor_scale, percent, |c, v| c.monitor_scale = v),
+        pick(c, "Фон", &[0, 25, 50, 75, 100], c.monitor_shade, shade, |c, v| c.monitor_shade = v),
+        pick(c, "Цвет", &COLORS.map(|c| c.1), c.monitor_color, color, |c, v| c.monitor_color = v),
+        pick(c, "Обновлять", &[1, 2, 4, 10], c.monitor_rate, |v| format!("{v} раз/с"), |c, v| c.monitor_rate = v),
+    ]
+}
+
+pub fn megabytes(bytes: u64) -> String {
     match bytes / 1_000_000 {
         n if n < 1000 => format!("{n} МБ"),
         n => format!("{:.1} ГБ", n as f64 / 1000.0).replace('.', ","),
@@ -758,11 +880,7 @@ fn sound(c: &Config) -> Vec<Row> {
         100 => "как есть".into(),
         _ => percent(v),
     };
-    let mut all = vec![
-        switch(c, "Отдельные дорожки", c.split, |c| c.split = !c.split),
-        row("Компьютер и каждый микрофон — ещё и порознь.", Note),
-        row("Весь звук", Head),
-    ];
+    let mut all = vec![row("Весь звук", Head)];
     all.extend(devices(c, eRender));
     all.extend([
         row("Каналы звуковой карты", Head),
