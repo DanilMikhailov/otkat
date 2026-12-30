@@ -13,6 +13,7 @@ mod clips;
 mod codec;
 mod config;
 mod cut;
+mod driver;
 mod files;
 mod frames;
 mod game;
@@ -23,7 +24,9 @@ mod intel;
 mod lhm;
 mod monitor;
 mod mp4;
+mod others;
 mod panel;
+mod pinned;
 mod ring;
 mod sensors;
 mod settings;
@@ -94,6 +97,17 @@ fn main() {
         && word == frames::ALLOW
     {
         std::process::exit(unsafe { frames::allow(user) }.0 as i32); // нас попросила обычная копия, см. frames::ask
+    }
+    // Датчик процессора: ставит и убирает его копия с правами администратора, а работает он службой.
+    let job: Option<unsafe fn() -> Result<()>> = match &words[..] {
+        [_, word] if word == driver::INSTALL => Some(driver::install),
+        [_, word] if word == driver::REMOVE => Some(driver::remove),
+        [_, word] if word == driver::SERVICE => Some(driver::serve),
+        _ => None,
+    };
+    if let Some(job) = job {
+        let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+        std::process::exit(unsafe { job() }.map_or_else(|e| e.code().0, |_| 0));
     }
     if words.iter().any(|word| word == install::REMOVE) {
         let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
@@ -339,6 +353,12 @@ impl App {
             }
             Action::Measure => monitor::measure(),
             Action::Heat => heat::measure(),
+            Action::Sensor(on) => driver::set(on),
+            Action::Trust => {
+                if let Err(e) = driver::unmark() {
+                    fail("Предупреждение не убралось", e.to_string());
+                }
+            }
             Action::Allow => frames::ask(),
             Action::Limit(fps) => {
                 if !sensors::set_limit(fps) {
