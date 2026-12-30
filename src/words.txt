@@ -78,8 +78,6 @@
 Вставить скопированную ссылку|Paste the copied link|Kopierten Link einfügen|Pegar el enlace copiado|Coller le lien copié|粘贴已复制的链接
 Не обновлять|Don’t update|Nicht aktualisieren|No actualizar|Ne pas mettre à jour|不更新
 Ставить без вопросов|Install without asking|Ohne Rückfrage|Instalar sin preguntar|Installer sans demander|自动安装
-Заработает при следующем запуске, поэтому|Takes effect at the next start, so it won’t|Gilt ab dem nächsten Start und unterbricht|Se aplica en el próximo inicio, así que no|Actif au prochain lancement : ni le jeu|下次启动时生效，
-ни игру, ни запись не прервёт.|interrupt a game or a recording.|weder Spiel noch Aufnahme.|interrumpe el juego ni la grabación.|ni l’enregistrement ne sont interrompus.|不会打断游戏或录制。
 Проверить и поставить|Check and install|Prüfen und installieren|Buscar e instalar|Vérifier et installer|检查并安装
 Снимать только в игре|Record only in games|Nur im Spiel aufnehmen|Grabar solo en juegos|Seulement en jeu|仅在游戏中录制
 Вне игры не тратит ни батарею, ни память.|Outside games it uses no battery or memory.|Sonst kein Akku- und Speicherverbrauch.|Fuera del juego no gasta batería ni memoria.|Hors jeu : ni batterie, ni mémoire.|游戏之外不占用电量和内存。
@@ -124,8 +122,6 @@ Discord без подписки принимает до 20 МБ.|Discord takes u
 от {}°|from {}°|ab {}°|desde {}°|dès {}°|{}° 起
 Показывать поверх игры|Show over the game|Über dem Spiel zeigen|Mostrar sobre el juego|Afficher sur le jeu|在游戏上显示
 {} из {}|{} of {}|{} von {}|{} de {}|{} sur {}|{} / {}
-О перегреве|Heat warning|Hitzewarnung|Aviso de calor|Alerte chaleur|过热提醒
-Предупредит в игре, если видеокарта горячее.|Warns you in a game if the card gets hotter.|Warnt im Spiel, wenn die Karte heißer wird.|Avisa en el juego si la gráfica se calienta.|Prévient en jeu si la carte dépasse ce seuil.|游戏中显卡超过此温度时提醒。
 FPS пока приблизительный: это кадры экрана.|FPS is approximate: these are screen frames.|FPS nur ungefähr: gezählt am Bildschirm.|FPS aproximados: son los de la pantalla.|FPS approximatifs : ceux de l’écran.|目前帧率为近似值：按屏幕计算。
 Разрешить точный FPS|Allow exact FPS|Genaue FPS erlauben|Permitir FPS exactos|Autoriser les FPS exacts|允许精确帧率
 Точного FPS нет: похоже, мешает античит игры.|No exact FPS: the game’s anticheat blocks it.|Keine genauen FPS: wohl wegen Anti-Cheat.|Sin FPS exactos: lo impide el antitrampas.|Pas de FPS exacts : l’anti-triche bloque.|没有精确帧率：可能被反作弊阻止。
@@ -324,7 +320,6 @@ Windows не удалила файл, код {}. Возможно, он откр
 Оперативная память|Memory|Arbeitsspeicher|Memoria RAM|Mémoire vive|内存
 Заряд батареи|Battery level|Akkustand|Nivel de batería|Niveau de batterie|电池电量
 Расход батареи|Battery drain|Akkuverbrauch|Consumo de batería|Conso. de batterie|电池功耗
-Температура платы|Board temperature|Mainboard-Temperatur|Temp. de la placa|Temp. carte mère|主板温度
 Напряжение памяти|Memory voltage|Speicherspannung|Voltaje de memoria|Tension mémoire|内存电压
 Линия 12 В|12 V rail|12-V-Schiene|Línea de 12 V|Ligne 12 V|12 V 供电
 Диск|Disk|Datenträger|Disco|Disque|磁盘
@@ -404,7 +399,6 @@ FPS по ходу замера|FPS over time|FPS im Verlauf|FPS a lo largo de la
 Windows не берётся за этот ролик, причина {}.|Windows can’t process this clip, reason {}.|Windows kann diesen Clip nicht verarbeiten, Grund {}.|Windows no puede procesar este clip, motivo {}.|Windows ne peut pas traiter ce clip, raison {}.|Windows 无法处理该视频，原因 {}。
 Новее пока ничего нет.|You have the latest version.|Sie haben die neueste Version.|Tienes la última versión.|Vous avez la dernière version.|已是最新版本。
 Обновление {} готово|Update {} is ready|Update {} ist bereit|Actualización {} lista|Mise à jour {} prête|更新 {} 已就绪
-Заработает при следующем запуске «Отката».|It takes effect the next time Otkat starts.|Wirkt ab dem nächsten Start von Otkat.|Se aplicará la próxima vez que abras Otkat.|Active au prochain lancement d’Otkat.|下次启动 Otkat 时生效。
 Версия {} ждёт перезапуска.|Version {} is waiting for a restart.|Version {} wartet auf einen Neustart.|La versión {} espera un reinicio.|La version {} attend un redémarrage.|版本 {} 等待重启。
 Поставить: Настройки → Программа.|To install: Settings → Program.|Installieren: Einstellungen → Programm.|Para instalar: Ajustes → Programa.|Installer : Réglages → Programme.|安装：设置 → 程序。
 Есть обновление {}|Update {} is available|Update {} verfügbar|Actualización {} disponible|Mise à jour {} disponible|有可用更新 {}
