@@ -34,3 +34,35 @@
 Съёмку не разрешили. Чтобы выбрать экран снова, сохраните повтор.|Capture wasn’t allowed. To pick the screen again, save a replay.|Aufnahme nicht erlaubt. Zum erneuten Wählen ein Replay speichern.|No se permitió la captura. Para elegir de nuevo, guarda una repetición.|Capture refusée. Pour choisir à nouveau, enregistrez un replay.|未获得录屏许可。再次保存回放即可重新选择屏幕。
 Причина в отчёте о работе: он в меню значка.|The reason is in the report: see the tray menu.|Der Grund steht im Bericht: siehe Symbolmenü.|El motivo está en el informe: menú del icono.|La raison est dans le rapport : menu de l’icône.|原因见托盘菜单中的运行报告。
 Файл так и не появился.|The file never appeared.|Die Datei ist nicht erschienen.|El archivo no apareció.|Le fichier n’est jamais apparu.|文件未生成。
+Открыть панель|Open the panel|Panel öffnen|Abrir el panel|Ouvrir le panneau|打开面板
+{} — сохранить повтор, {} — панель.|{} saves the replay, {} opens the panel.|{} speichert das Replay, {} öffnet das Panel.|{} guarda la repetición, {} abre el panel.|{} enregistre le replay, {} ouvre le panneau.|{} 保存回放，{} 打开面板。
+Отчёты об ошибках|Error reports|Fehlerberichte|Informes de errores|Rapports d’erreurs|错误报告
+Если что-то сломается, «Откат» может сам|If something breaks, Otkat can send|Wenn etwas ausfällt, kann Otkat|Si algo falla, Otkat puede enviar|En cas de panne, Otkat peut envoyer|出现故障时，Otkat 可以自动
+отправить отчёт разработчику: система,|the developer a report: your system,|einen Bericht senden: System,|un informe al desarrollador: sistema,|un rapport au développeur : système,|向开发者发送报告：系统、
+видеокарта, настройки и журнал программы.|graphics card, settings and app log.|Grafikkarte, Einstellungen, Protokoll.|tarjeta gráfica, ajustes y registro.|carte graphique, réglages et journal.|显卡、设置和程序日志。
+Роликов и имени пользователя в нём нет.|It has no clips and no user name.|Ohne Clips und ohne Benutzernamen.|Sin clips ni nombre de usuario.|Sans clips ni nom d’utilisateur.|不含视频和用户名。
+Отправлять отчёты|Send reports|Berichte senden|Enviar informes|Envoyer les rapports|发送报告
+Не отправлять|Don’t send|Nicht senden|No enviar|Ne pas envoyer|不发送
+Компьютер и микрофон — ещё и порознь.|Computer and microphone also apart.|Computer und Mikrofon auch einzeln.|Equipo y micrófono también aparte.|Ordinateur et micro aussi à part.|电脑和麦克风另存为独立音轨。
+Здесь появятся сохранённые ролики.|Saved clips will appear here.|Hier erscheinen gespeicherte Clips.|Aquí aparecerán los clips guardados.|Les clips enregistrés apparaîtront ici.|保存的视频会显示在这里。
+Для кадров и обрезки нужна программа ffmpeg.|Frames and trimming need ffmpeg.|Für Bilder und Schnitt wird ffmpeg benötigt.|Para ver y recortar hace falta ffmpeg.|Les images et la coupe exigent ffmpeg.|预览和剪辑需要 ffmpeg。
+Поставьте её из магазина системы.|Install it from your system’s store.|Bitte über den Paketmanager installieren.|Instálalo desde la tienda del sistema.|Installez-le depuis la logithèque.|请从系统软件商店安装。
+Дорожка {}|Track {}|Spur {}|Pista {}|Piste {}|音轨 {}
+Точно в корзину?|Move to trash?|Wirklich löschen?|¿A la papelera?|Vraiment supprimer ?|确定删除？
+Карточка поверх игры|Card over the game|Karte über dem Spiel|Tarjeta sobre el juego|Carte par-dessus le jeu|游戏上方的卡片
+Меняются в файле настроек, а под Wayland|Change them in the settings file and, on|Änderbar in der Einstellungsdatei, unter|Se cambian en el archivo de ajustes y, en|À changer dans le fichier de réglages et,|在设置文件中更改；
+ещё и в настройках клавиатуры системы.|Wayland, in the system keyboard settings.|Wayland auch in den Tastatureinstellungen.|Wayland, también en el teclado del sistema.|sous Wayland, dans les réglages du clavier.|Wayland 下还需更改系统键盘设置。
+Матовое стекло|Frosted glass|Mattes Glas|Cristal esmerilado|Verre dépoli|磨砂玻璃
+Обновлять самому|Update by itself|Selbst aktualisieren|Actualizar solo|Mise à jour automatique|自动更新
+Перейти на {}|Switch to {}|Zu {} wechseln|Pasar a {}|Passer à {}|切换到 {}
+Проверить обновление|Check for an update|Nach Update suchen|Buscar actualización|Vérifier la mise à jour|检查更新
+Обновление не скачалось|The update did not download|Update nicht geladen|La actualización no se descargó|Mise à jour non téléchargée|更新下载失败
+Включится при следующем запуске.|It takes effect at the next start.|Gilt ab dem nächsten Start.|Se aplicará en el próximo inicio.|Active au prochain lancement.|下次启动时生效。
+Установить съёмку|Install capture|Aufnahme installieren|Instalar la captura|Installer la capture|安装录制组件
+Нужна программа ffmpeg.|ffmpeg is needed.|ffmpeg wird benötigt.|Hace falta ffmpeg.|ffmpeg est nécessaire.|需要 ffmpeg。
+Сжимаю для чата|Compressing for chat|Wird für den Chat komprimiert|Comprimiendo para el chat|Compression pour le chat|正在压缩
+Это займёт время, играть можно дальше.|This takes a while, keep playing.|Das dauert etwas, spielen Sie weiter.|Tardará un poco, sigue jugando.|Cela prend un moment, continuez à jouer.|需要一些时间，可以继续游戏。
+Пока нет ни одного ролика.|There are no clips yet.|Noch keine Clips.|Aún no hay clips.|Aucun clip pour l’instant.|还没有视频。
+Так это выглядит.|This is how it looks.|So sieht es aus.|Así se ve.|Voilà à quoi cela ressemble.|效果如下。
+Сбой|Failure|Absturz|Fallo|Panne|故障
+Готово для чата|Ready for chat|Fertig für den Chat|Listo para el chat|Prêt pour le chat|可以分享了

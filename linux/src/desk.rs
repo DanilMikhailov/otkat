@@ -31,15 +31,15 @@ struct Note {
 /// Последний сохранённый ролик: его показывает щелчок по уведомлению.
 pub static LAST: Mutex<Option<PathBuf>> = Mutex::new(None);
 
-pub fn note(title: &str, text: &str, bad: bool) {
+/// Системное уведомление: запасной путь, когда карточку показать негде. Слова уже переведены.
+pub fn note(title: String, text: String, bad: bool) {
     static NOTES: OnceLock<UnboundedSender<Note>> = OnceLock::new();
-    log(format!("{title}. {text}"));
     let notes = NOTES.get_or_init(|| {
         let (tell, notes) = unbounded_channel();
         thread::spawn(|| wait(post(notes)).unwrap_or_else(|e| log(format!("Уведомления: {e}"))));
         tell
     });
-    let _ = notes.send(Note { title: tr(title), text: tr(text), bad });
+    let _ = notes.send(Note { title, text, bad });
 }
 
 async fn post(mut notes: UnboundedReceiver<Note>) -> zbus::Result<()> {
@@ -108,6 +108,29 @@ pub fn open(path: &Path) {
     }
 }
 
+/// Где лежит эта программа. Запоминаем при запуске: после обновления система назвала бы её удалённой.
+pub fn me() -> &'static Path {
+    static ME: OnceLock<PathBuf> = OnceLock::new();
+    ME.get_or_init(|| env::current_exe().unwrap_or_else(|_| "otkat".into()))
+}
+
+/// Не просили ли в системе обойтись без движения.
+pub fn moving() -> bool {
+    let ask = |program: &str, args: &[&str]| {
+        let out = Command::new(program).args(args).stderr(Stdio::null()).output().ok()?;
+        String::from_utf8(out.stdout).ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
+    };
+    static MOVING: OnceLock<bool> = OnceLock::new();
+    *MOVING.get_or_init(|| {
+        if env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.contains("KDE")) {
+            let speed = ["--group", "KDE", "--key", "AnimationDurationFactor", "--default", "1"];
+            let speed = ask("kreadconfig6", &speed).or_else(|| ask("kreadconfig5", &speed));
+            return speed.and_then(|v| v.parse::<f32>().ok()) != Some(0.0);
+        }
+        ask("gsettings", &["get", "org.gnome.desktop.interface", "enable-animations"]).as_deref() != Some("false")
+    })
+}
+
 fn shortcut() -> PathBuf {
     base("XDG_DATA_HOME", ".local/share").join(format!("applications/{APP}.desktop"))
 }
@@ -119,8 +142,10 @@ fn startup() -> PathBuf {
 }
 
 fn entry(program: &Path) -> String {
-    // В Exec путь берут в кавычки, а эти знаки внутри них экранируют.
+    // В Exec путь берут в кавычки, а эти знаки внутри них экранируют. Простой путь пишем без кавычек: старые KDE сверяют
+    // его с программой буквально, когда решают, дать ли ей снимок экрана для стекла.
     let path = program.to_string_lossy();
+    let simple = path.chars().all(|c| c.is_alphanumeric() || "/-_.".contains(c));
     let path: String = path
         .chars()
         .flat_map(|c| match c {
@@ -130,14 +155,17 @@ fn entry(program: &Path) -> String {
             _ => vec![c],
         })
         .collect();
-    let action = |id: &str, text: &str| format!("\n[Desktop Action {id}]\nName={}\nExec=\"{path}\" {id}\n", tr(text));
+    let path = if simple { path } else { format!("\"{path}\"") };
+    let action = |id: &str, text: &str| format!("\n[Desktop Action {id}]\nName={}\nExec={path} {id}\n", tr(text));
     format!(
-        "[Desktop Entry]\nType=Application\nName={}\nComment={}\nExec=\"{path}\"\nIcon={APP}\nTerminal=false\n\
-         Categories=AudioVideo;Recorder;\nActions=save;record;settings;quit;\n{}{}{}{}",
+        "[Desktop Entry]\nType=Application\nName={}\nComment={}\nExec={path}\nIcon={APP}\nTerminal=false\n\
+         Categories=AudioVideo;Recorder;\nX-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2\n\
+         Actions=save;record;panel;settings;quit;\n{}{}{}{}{}",
         tr("Откат"),
         tr("Мгновенные повторы и запись экрана"),
         action("save", "Сохранить повтор"),
         action("record", "Начать или остановить запись"),
+        action("panel", "Открыть панель"),
         action("settings", "Файл настроек"),
         action("quit", "Выход"),
     )
@@ -147,8 +175,7 @@ fn entry(program: &Path) -> String {
 /// его правая кнопка заменяет меню.
 // ponytail: программа остаётся там, откуда её запустили; пакет для магазина приложений — когда о нём попросят.
 pub fn register() -> io::Result<()> {
-    let program = env::current_exe()?;
-    for (path, text) in [(shortcut(), entry(&program)), (icon(), include_str!("otkat.svg").into())] {
+    for (path, text) in [(shortcut(), entry(me())), (icon(), include_str!("otkat.svg").into())] {
         if fs::read_to_string(&path).is_ok_and(|old| old == text) {
             continue;
         }
@@ -170,7 +197,7 @@ pub fn autostart(on: bool) -> io::Result<()> {
         return fs::remove_file(startup());
     }
     fs::create_dir_all(startup().parent().unwrap())?;
-    fs::write(startup(), entry(&env::current_exe()?))
+    fs::write(startup(), entry(me()))
 }
 
 /// Убирает всё, что программа о себе записала. Ролики остаются.
@@ -189,5 +216,6 @@ mod tests {
     fn strange_paths_are_escaped() {
         assert_eq!(escape("/v/Мой 1%.mp4"), "/v/%D0%9C%D0%BE%D0%B9%201%25.mp4");
         assert!(entry(Path::new("/a $b/100%/otkat")).contains("Exec=\"/a \\\\$b/100%%/otkat\"\n"));
+        assert!(entry(Path::new("/home/a/otkat")).contains("Exec=/home/a/otkat\n"));
     }
 }

@@ -18,7 +18,7 @@ const PORTAL: &str = "org.freedesktop.portal.Desktop";
 const PLACE: &str = "/org/freedesktop/portal/desktop";
 
 /// Слушает сочетания, пока программа работает. `keys` — что сделать и чем это вызвать.
-pub fn watch(keys: [(Event, String); 2], tell: Sender<Event>) {
+pub fn watch(keys: [(Event, String); 3], tell: Sender<Event>) {
     thread::spawn(move || {
         let wayland = env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty());
         let done = if wayland { desk::wait(portal(&keys, &tell)) } else { x11(&keys, &tell) };
@@ -138,7 +138,8 @@ async fn portal(keys: &[(Event, String)], tell: &Sender<Event>) -> Any<()> {
         let (_, _, trigger) = parse(text).ok_or_else(|| format!("непонятное сочетание «{text}»"))?;
         let (id, about) = match event {
             Event::Save => ("save", "Сохранить повтор"),
-            _ => ("record", "Начать или остановить запись"),
+            Event::Record => ("record", "Начать или остановить запись"),
+            _ => ("panel", "Открыть панель"),
         };
         let about = Variant::from(crate::words::tr(about));
         wanted.push((id, HashMap::from([("description", about), ("preferred_trigger", trigger.into())])));
@@ -154,7 +155,11 @@ async fn portal(keys: &[(Event, String)], tell: &Sender<Event>) -> Any<()> {
         if message.header().member().is_some_and(|m| m.as_str() == "Activated") {
             let body = message.body();
             let (_, id, _, _): (OwnedObjectPath, String, u64, HashMap<String, OwnedVariant>) = body.deserialize()?;
-            tell.send(if id == "save" { Event::Save } else { Event::Record })?;
+            tell.send(match id.as_str() {
+                "save" => Event::Save,
+                "record" => Event::Record,
+                _ => Event::Panel,
+            })?;
         }
     }
     Err("портал закрылся".into())

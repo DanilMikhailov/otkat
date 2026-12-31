@@ -168,6 +168,11 @@ impl Engine {
         self.ask(libc::SIGUSR1)
     }
 
+    /// Последние тридцать секунд.
+    pub fn short(&mut self) -> bool {
+        self.ask(RECORD + 2)
+    }
+
     /// Начинает или заканчивает обычную запись рядом с повтором.
     pub fn record(&mut self, stop: bool) -> bool {
         if stop { self.ask(RECORD) } else { self.signal(RECORD) }
