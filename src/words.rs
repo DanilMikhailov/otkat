@@ -11,7 +11,6 @@ use std::{
         atomic::{AtomicUsize, Ordering::Relaxed},
     },
 };
-use windows::Win32::Globalization::GetUserDefaultUILanguage;
 
 /// Имя в otkat.ini, название и основной номер языка в Windows. Первый — «как в Windows», второй — русский.
 pub const LANGS: [(&str, &str, u16); 7] = [
@@ -42,20 +41,35 @@ struct Table {
 
 fn lines() -> impl Iterator<Item = Vec<&'static str>> {
     // Файла два только ради размера: в GitHub их отправляют кусками до 64 КБ.
-    let all = [include_str!("words.txt"), include_str!("words_heat.txt")];
+    let all = [
+        include_str!("words.txt"),
+        include_str!("words_heat.txt"),
+        #[cfg(not(windows))]
+        include_str!("../linux/src/words.txt"),
+    ];
     all.into_iter().flat_map(str::lines).map(|line| line.split('|').collect())
 }
 
 /// Включает язык из настроек.
 pub fn choose(lang: u32) {
     let lang = match lang as usize {
-        0 => {
-            let windows = unsafe { GetUserDefaultUILanguage() } & 0x3FF;
-            LANGS.iter().skip(1).position(|l| l.2 == windows).map_or(ENGLISH, |i| i + 1)
-        }
+        0 => system().unwrap_or(ENGLISH),
         own => own,
     };
     NOW.store(lang, Relaxed);
+}
+
+#[cfg(windows)]
+fn system() -> Option<usize> {
+    let windows = unsafe { windows::Win32::Globalization::GetUserDefaultUILanguage() } & 0x3FF;
+    LANGS.iter().skip(1).position(|l| l.2 == windows).map(|i| i + 1)
+}
+
+#[cfg(not(windows))]
+fn system() -> Option<usize> {
+    let lang =
+        ["LC_ALL", "LC_MESSAGES", "LANG"].iter().filter_map(|v| std::env::var(v).ok()).find(|v| !v.is_empty())?;
+    LANGS.iter().position(|l| lang.starts_with(l.0))
 }
 
 /// Язык букв для шрифта: от него зависит начертание иероглифов.
@@ -222,6 +236,7 @@ mod tests {
     }
 
     /// Каждая русская строка программы, кроме журнала, есть в словаре.
+    #[cfg(windows)]
     #[test]
     fn nothing_is_left_in_russian() {
         let en = Table::new(ENGLISH);
@@ -247,5 +262,6 @@ mod tests {
             }
         }
     }
+    #[cfg(windows)]
     use crate::settings::{Kind, Page};
 }

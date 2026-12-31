@@ -3,12 +3,16 @@
 
 use std::{
     f32::consts::TAU,
-    sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed},
+    sync::atomic::{AtomicU32, Ordering::Relaxed},
     thread,
 };
-use windows::{
-    Win32::Media::Audio::{PlaySoundW, SND_MEMORY, SND_NODEFAULT, SND_SYNC},
-    core::PCWSTR,
+#[cfg(windows)]
+use {
+    std::sync::atomic::AtomicBool,
+    windows::{
+        Win32::Media::Audio::{PlaySoundW, SND_MEMORY, SND_NODEFAULT, SND_SYNC},
+        core::PCWSTR,
+    },
 };
 
 const RATE: u32 = 48_000;
@@ -43,21 +47,38 @@ pub fn play(tune: Tune) {
     let volume = VOLUME.load(Relaxed);
     if volume > 0 {
         thread::spawn(move || {
-            let sound = wave(tune, volume as f32 / 100.0);
-            let _ = unsafe { PlaySoundW(PCWSTR(sound.as_ptr() as _), None, SND_MEMORY | SND_SYNC | SND_NODEFAULT) };
+            sound(&wave(tune, volume as f32 / 100.0));
         });
     }
 }
 
-/// Идёт ли прослушивание ролика.
-pub static LISTENING: AtomicBool = AtomicBool::new(false);
-
-/// Играет готовый стереозвук и ждёт, пока он кончится или его остановят.
-pub fn listen(sound: &[[i16; 2]]) {
-    let sound = file(2, sound.as_flattened());
-    let _ = unsafe { PlaySoundW(PCWSTR(sound.as_ptr() as _), None, SND_MEMORY | SND_SYNC | SND_NODEFAULT) };
+/// Играет файл WAV и ждёт, пока он кончится.
+#[cfg(windows)]
+fn sound(file: &[u8]) {
+    let _ = unsafe { PlaySoundW(PCWSTR(file.as_ptr() as _), None, SND_MEMORY | SND_SYNC | SND_NODEFAULT) };
 }
 
+/// У PipeWire, PulseAudio и ALSA свои проигрыватели; какой-нибудь есть в каждой системе.
+#[cfg(not(windows))]
+fn sound(file: &[u8]) {
+    let path = std::env::temp_dir().join(format!("otkat-{}.wav", std::process::id()));
+    if std::fs::write(&path, file).is_ok() {
+        let play = |by| std::process::Command::new(by).arg(&path).output().is_ok_and(|o| o.status.success());
+        let _ = ["pw-play", "paplay", "aplay"].into_iter().any(play);
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+/// Идёт ли прослушивание ролика.
+#[cfg(windows)]
+pub static LISTENING: AtomicBool = AtomicBool::new(false);
+
+#[cfg(windows)]
+/// Играет готовый стереозвук и ждёт, пока он кончится или его остановят.
+pub fn listen(sound: &[[i16; 2]]) {
+    self::sound(&file(2, sound.as_flattened()));
+}
+#[cfg(windows)]
 pub fn hush() {
     let _ = unsafe { PlaySoundW(PCWSTR::null(), None, Default::default()) };
 }

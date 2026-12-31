@@ -1,0 +1,36 @@
+Сохранить повтор|Save the replay|Replay speichern|Guardar la repetición|Enregistrer le replay|保存回放
+Остановить запись|Stop recording|Aufnahme stoppen|Detener la grabación|Arrêter l’enregistrement|停止录制
+Начать или остановить запись|Start or stop recording|Aufnahme starten oder stoppen|Empezar o detener la grabación|Démarrer ou arrêter l’enregistrement|开始或停止录制
+Звуки программы|App sounds|App-Töne|Sonidos de la aplicación|Sons de l’application|程序提示音
+Видеокодек|Video codec|Videocodec|Códec de vídeo|Codec vidéo|视频编码
+сам|automatic|automatisch|automática|automatique|自动
+выбрать в окне системы|pick in the system dialog|im Systemdialog wählen|elegir en la ventana del sistema|choisir dans la fenêtre du système|在系统窗口中选择
+как в системе|same as the system|wie im System|como en el sistema|comme le système|跟随系统
+Запускать вместе с системой|Start with the system|Mit dem System starten|Iniciar con el sistema|Lancer avec le système|随系统启动
+Файл настроек|Settings file|Einstellungsdatei|Archivo de ajustes|Fichier de réglages|设置文件
+Отчёт о работе|Report for the developer|Bericht für den Entwickler|Informe para el desarrollador|Rapport pour le développeur|运行报告
+нужен GPU Screen Recorder|GPU Screen Recorder is needed|GPU Screen Recorder wird benötigt|hace falta GPU Screen Recorder|GPU Screen Recorder est nécessaire|需要 GPU Screen Recorder
+повтор наготове|replay is ready|Replay ist bereit|repetición lista|replay prêt|回放已就绪
+съёмка выключена|capture is off|Aufnahme ist aus|captura desactivada|capture désactivée|未在录制
+Установить GPU Screen Recorder|Install GPU Screen Recorder|GPU Screen Recorder installieren|Instalar GPU Screen Recorder|Installer GPU Screen Recorder|安装 GPU Screen Recorder
+Устанавливаю GPU Screen Recorder|Installing GPU Screen Recorder|GPU Screen Recorder wird installiert|Instalando GPU Screen Recorder|Installation de GPU Screen Recorder|正在安装 GPU Screen Recorder
+Это займёт пару минут.|This takes a couple of minutes.|Das dauert ein paar Minuten.|Tardará un par de minutos.|Cela prend quelques minutes.|需要几分钟。
+Поставьте пакет gpu-screen-recorder из магазина системы.|Install the gpu-screen-recorder package from your system’s app store.|Installieren Sie das Paket gpu-screen-recorder aus dem Paketmanager.|Instala el paquete gpu-screen-recorder desde la tienda del sistema.|Installez le paquet gpu-screen-recorder depuis la logithèque.|请从系统软件商店安装 gpu-screen-recorder。
+«Откат» не запущен.|Otkat isn’t running.|Otkat läuft nicht.|Otkat no está en marcha.|Otkat n’est pas lancé.|Otkat 未运行。
+Осталось одно|One thing left|Fast fertig|Falta una cosa|Il reste une chose|还差一步
+Экран снимает программа GPU Screen Recorder. Установите её через меню значка.|The screen is captured by GPU Screen Recorder. Install it from the tray icon menu.|Der Bildschirm wird von GPU Screen Recorder aufgenommen. Installieren Sie es über das Symbolmenü.|La pantalla la captura GPU Screen Recorder. Instálalo desde el menú del icono.|L’écran est capturé par GPU Screen Recorder. Installez-le depuis le menu de l’icône.|屏幕由 GPU Screen Recorder 录制，请从托盘菜单安装。
+{} — сохранить повтор, {} — начать запись.|{} saves the replay, {} starts recording.|{} speichert das Replay, {} startet die Aufnahme.|{} guarda la repetición, {} empieza a grabar.|{} enregistre le replay, {} démarre l’enregistrement.|{} 保存回放，{} 开始录制。
+Всё готово|All set|Alles bereit|Todo listo|Tout est prêt|准备就绪
+Повторы включены.|Replays are on.|Replays sind an.|Las repeticiones están activadas.|Les replays sont activés.|回放已开启。
+Клавиши не достались|Hotkeys are not available|Tastenkürzel nicht verfügbar|Atajos no disponibles|Raccourcis indisponibles|快捷键不可用
+Назначьте в настройках клавиатуры команды otkat save и otkat record.|Assign the commands otkat save and otkat record in your keyboard settings.|Weisen Sie in den Tastatureinstellungen die Befehle otkat save und otkat record zu.|Asigna los comandos otkat save y otkat record en los ajustes del teclado.|Attribuez les commandes otkat save et otkat record dans les réglages du clavier.|请在键盘设置中绑定命令 otkat save 和 otkat record。
+Выберите другие в файле настроек.|Pick others in the settings file.|Wählen Sie andere in der Einstellungsdatei.|Elige otros en el archivo de ajustes.|Choisissez-en d’autres dans le fichier de réglages.|请在设置文件中更换。
+Откат уже запущен|Otkat is already running|Otkat läuft bereits|Otkat ya está en marcha|Otkat est déjà lancé|Otkat 已在运行
+Он живёт значком у часов.|Look for its icon near the clock.|Das Symbol ist neben der Uhr.|Su icono está junto al reloj.|Son icône est près de l’horloge.|图标在时钟旁边。
+Повторы выключены: выберите длину повтора в меню значка.|Replays are off: pick a replay length in the tray menu.|Replays sind aus: Länge im Symbolmenü wählen.|Repeticiones desactivadas: elige la duración en el menú del icono.|Replays désactivés : choisissez la durée dans le menu de l’icône.|回放已关闭：请在托盘菜单中选择时长。
+Экран не снимался. Пробую включить съёмку снова.|The screen wasn’t being captured. Trying to turn capture on again.|Der Bildschirm wurde nicht aufgenommen. Neuer Versuch.|La pantalla no se estaba capturando. Lo intento de nuevo.|L’écran n’était pas capturé. Nouvel essai.|屏幕未在录制，正在重试。
+Экран не снимается.|The screen isn’t being captured.|Der Bildschirm wird nicht aufgenommen.|No se está capturando la pantalla.|L’écran n’est pas capturé.|屏幕未在录制。
+Запись остановилась|Recording stopped|Aufnahme gestoppt|La grabación se detuvo|Enregistrement interrompu|录制已中断
+Съёмку не разрешили. Чтобы выбрать экран снова, сохраните повтор.|Capture wasn’t allowed. To pick the screen again, save a replay.|Aufnahme nicht erlaubt. Zum erneuten Wählen ein Replay speichern.|No se permitió la captura. Para elegir de nuevo, guarda una repetición.|Capture refusée. Pour choisir à nouveau, enregistrez un replay.|未获得录屏许可。再次保存回放即可重新选择屏幕。
+Причина в отчёте о работе: он в меню значка.|The reason is in the report: see the tray menu.|Der Grund steht im Bericht: siehe Symbolmenü.|El motivo está en el informe: menú del icono.|La raison est dans le rapport : menu de l’icône.|原因见托盘菜单中的运行报告。
+Файл так и не появился.|The file never appeared.|Die Datei ist nicht erschienen.|El archivo no apareció.|Le fichier n’est jamais apparu.|文件未生成。
