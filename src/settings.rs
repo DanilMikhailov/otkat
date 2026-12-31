@@ -68,6 +68,8 @@ pub enum Page {
     Games,
     /// Точно ли выйти.
     Quit,
+    /// Предложение установить программу на компьютер.
+    Setup,
     /// Сохранённые ролики и один из них по номеру в списке.
     Clips,
     Clip(usize),
@@ -117,8 +119,10 @@ pub enum Action {
     /// Открыть настройки на этом разделе.
     Section(usize),
     Apply(Box<Config>),
-    /// Добавить программу в меню «Пуск» и в список установленных или убрать оттуда.
-    Install(bool),
+    /// Отметить что-то на странице установки, установить и больше не предлагать.
+    Choose(u32),
+    Install,
+    Later,
     /// Показать, как выглядит и звучит уведомление.
     Try,
     Close,
@@ -185,6 +189,7 @@ impl Page {
             Page::Heats => "Замеры температур",
             Page::Games => "Что считать игрой",
             Page::Quit => "Выход",
+            Page::Setup => "Установка",
             Page::Tune(true, _) => "Микрофон",
             Page::Tune(false, _) => "Источник звука",
             Page::Clips => "Ролики",
@@ -287,6 +292,7 @@ pub fn rows(page: Page, c: &Config) -> Vec<Row> {
             sections(c).into_iter().enumerate().flat_map(|(i, head)| [head].into_iter().chain(unfold(i))).collect()
         }
         Page::Look => look(c),
+        Page::Setup => setup(),
         Page::Quit => {
             let mut all = vec![];
             if RECORDING.load(Relaxed) != 0 {
@@ -541,16 +547,40 @@ fn files(c: &Config) -> Vec<Row> {
     all
 }
 
+fn setup() -> Vec<Row> {
+    let mut all =
+        vec![row("«Откат» переедет в свою папку и появится", Note), row("в меню «Пуск». Настройки сохранятся.", Note)];
+    let choice = install::CHOICE.load(Relaxed);
+    let mut add = |text: &str, bit| all.push(row(text, Switch(choice & bit != 0, Action::Choose(bit))));
+    add("Запускать вместе с Windows", install::AUTO);
+    let (frames, sensor) = (!frames::allowed(), !driver::on());
+    if frames {
+        add("Точный FPS", install::FPS);
+    }
+    if sensor {
+        add("Температура процессора", install::SENSOR);
+        all.push(row("Для температуры ставится драйвер PawnIO,", Note));
+        all.push(row("античит игры может быть против него.", Note));
+    }
+    if frames || sensor {
+        all.push(row("Windows один раз спросит права администратора.", Note));
+        all.push(row("Откажете — FPS будет приблизительным.", Note));
+    }
+    all.push(row("Установить", Do(Action::Install)));
+    all.push(row("Не устанавливать", Do(Action::Later)));
+    all
+}
+
 fn program(c: &Config) -> Vec<Row> {
-    let (auto, inside) = (autostart::on(), install::on());
+    let auto = autostart::on();
     let mut all = vec![
         pick(c, "Язык", &[0, 1, 2, 3, 4, 5, 6], c.language, |v| LANGS[v as usize].1.into(), |c, v| c.language = v),
         row("Запускать вместе с Windows", Switch(auto, Action::Autostart(!auto))),
-        row("В меню «Пуск» и списке программ", Switch(inside, Action::Install(!inside))),
-        row("Найдётся поиском Windows, а удалить можно", Note),
-        row("в «Установленных приложениях».", Note),
         switch(c, "Спрашивать перед выходом", c.ask_exit, |c| c.ask_exit = !c.ask_exit),
     ];
+    if !install::at_home() {
+        all.push(row("Установить на компьютер", Do(Action::Open(Page::Setup))));
+    }
     if driver::marked() {
         all.push(row("Больше не предупреждать при запуске", Do(Action::Trust)));
         all.push(row("Файл скачан браузером, поэтому Windows", Note));

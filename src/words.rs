@@ -230,7 +230,7 @@ mod tests {
             .map(|i| (Page::More, crate::settings::section(i, &settings)))
             .collect();
         parts.extend(
-            [Page::More, Page::Look, Page::Metrics, Page::Quit, Page::Temps, Page::Heats]
+            [Page::More, Page::Look, Page::Metrics, Page::Quit, Page::Setup, Page::Temps, Page::Heats]
                 .map(|page| (page, crate::settings::rows(page, &settings))),
         );
         for (page, rows) in parts {
