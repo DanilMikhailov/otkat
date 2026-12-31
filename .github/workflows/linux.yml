@@ -1,0 +1,35 @@
+name: Linux
+on:
+  push:
+    branches: [main]
+    paths: [linux/Cargo.toml, .github/workflows/linux.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: linux
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        working-directory: linux
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          old=$(gh release download linux -p version.txt -O - 2> /dev/null | cut -d' ' -f1 || true)
+          if [ "$v" = "$old" ]; then echo "Версия $v уже выложена"; exit 0; fi
+          rustup update stable --no-self-update && rustup default stable && rustup target add x86_64-unknown-linux-gnu
+          sudo apt-get update && sudo apt-get install -y fontconfig fonts-dejavu-core
+          pip install --break-system-packages ziglang cargo-zigbuild
+          cargo test
+          cargo zigbuild --release --target x86_64-unknown-linux-gnu.2.31
+          mkdir out && cp target/x86_64-unknown-linux-gnu/release/otkat README.md out/
+          test "$(out/otkat --version)" = "otkat $v"
+          tar -C out -czf out/otkat-linux.tar.gz otkat README.md
+          echo "$v $(sha256sum out/otkat | cut -d' ' -f1)" > out/version.txt
+          gh release view linux > /dev/null 2>&1 || gh release create linux --latest=false --prerelease --title "Откат для Linux" --notes "Здесь всегда свежая версия для Linux. Скачайте otkat-linux.tar.gz, дальше программа обновляется сама."
+          gh release upload linux --clobber out/otkat out/otkat-linux.tar.gz
+          gh release upload linux --clobber out/version.txt
