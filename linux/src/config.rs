@@ -19,9 +19,19 @@ pub struct Config {
     pub split: bool,
     pub hotkey: String,
     pub record: String,
+    pub panel: String,
     pub folder: String,
     pub chime: u32,
     pub notify: bool,
+    /// Стекло панели и карточек: матовое ли, плотность матового и преломление жидкого.
+    pub matte: bool,
+    pub frost: u32,
+    pub refraction: f32,
+    /// До скольких мегабайт сжимать ролик для чата.
+    pub limit: u32,
+    pub update: bool,
+    /// Отчёты об ошибках: 0 — ещё не спрашивали, 1 — отправлять, 2 — нет.
+    pub reports: u32,
     pub language: u32,
 }
 
@@ -40,15 +50,27 @@ impl Default for Config {
             split: false,
             hotkey: "Alt+F10".into(),
             record: "Alt+F9".into(),
+            panel: "Alt+F8".into(),
             folder: videos().join("Otkat").to_string_lossy().into(),
             chime: 60,
             notify: true,
+            matte: false,
+            frost: 60,
+            refraction: 1.52,
+            limit: 20,
+            update: true,
+            reports: 0,
             language: 0,
         }
     }
 }
 
 impl Config {
+    /// Показатель преломления, а у матового стекла минус плотность: так его ждёт glass.rs.
+    pub fn index(&self) -> f32 {
+        if self.matte { self.frost as f32 / -100.0 } else { self.refraction }
+    }
+
     pub fn parse(text: &str) -> Self {
         let mut c = Self::default();
         for (name, value) in text.lines().filter_map(|line| line.split_once('=')) {
@@ -65,9 +87,19 @@ impl Config {
                 "split" => c.split = value == "1",
                 "hotkey" => c.hotkey = value.into(),
                 "record" => c.record = value.into(),
+                "panel" => c.panel = value.into(),
                 "folder" if value.starts_with('/') => c.folder = value.into(),
                 "chime" => c.chime = num(c.chime, 0, 100),
                 "notify" => c.notify = value != "0",
+                "matte" => c.matte = value == "1",
+                "frost" => c.frost = num(c.frost, 0, 100),
+                "refraction" => {
+                    let new = value.replace(',', ".").parse::<f32>().ok().filter(|n| n.is_finite());
+                    c.refraction = new.map_or(c.refraction, |n| n.clamp(1.0, 2.4));
+                }
+                "limit" => c.limit = num(c.limit, 5, 4000),
+                "update" => c.update = value != "0",
+                "reports" => c.reports = num(c.reports, 0, 2),
                 "language" => c.language = LANGS.iter().position(|l| l.0 == value).unwrap_or(0) as u32,
                 _ => {}
             }
@@ -83,8 +115,12 @@ impl Config {
              # auto, portal (экран выбирают в окне системы) или имя экрана, например DP-1\nscreen = {}\n\
              # default, имя устройства или пусто\nsound = {}\nmic = {}\n\
              # 1 — компьютер и микрофон ещё и на отдельных дорожках\nsplit = {}\n\
-             # Клавиши: сохранить повтор, начать и закончить запись\nhotkey = {}\nrecord = {}\n\
-             folder = {}\n# Громкость звуков программы, 0–100\nchime = {}\nnotify = {}\n\
+             # Клавиши: сохранить повтор, начать и закончить запись, открыть панель\nhotkey = {}\nrecord = {}\npanel = {}\n\
+             folder = {}\n# Громкость звуков программы, 0–100\nchime = {}\n# Карточки поверх игры: 1 или 0\nnotify = {}\n\
+             # Стекло: матовое ли, плотность матового 0–100, преломление жидкого 1–2,4\nmatte = {}\nfrost = {}\nrefraction = {}\n\
+             # До скольких мегабайт сжимать для чата\nlimit = {}\n\
+             # Обновляться самому: 1 или 0\nupdate = {}\n\
+             # Отчёты об ошибках: 0 — спросить, 1 — отправлять, 2 — нет\nreports = {}\n\
              # auto, ru, en, de, es, fr, zh\nlanguage = {}\n",
             self.seconds,
             self.fps,
@@ -96,9 +132,16 @@ impl Config {
             self.split as u8,
             self.hotkey,
             self.record,
+            self.panel,
             self.folder,
             self.chime,
             self.notify as u8,
+            self.matte as u8,
+            self.frost,
+            self.refraction,
+            self.limit,
+            self.update as u8,
+            self.reports,
             LANGS[self.language as usize].0,
         )
     }
@@ -147,6 +190,8 @@ mod tests {
             seconds: 0,
             mic: "alsa_input.usb-Rode_NT=1".into(),
             split: true,
+            refraction: 1.77,
+            reports: 2,
             screen: "DP-1".into(),
             folder: "/mnt/Игры и видео".into(),
             language: 2,

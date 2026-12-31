@@ -1,14 +1,26 @@
 //! Откат для Linux — мгновенные повторы и запись экрана. Живёт значком у часов.
-// ponytail: здесь нет стеклянной панели и мониторинга из версии для Windows; они — следующий шаг, если эта приживётся.
+// ponytail: мониторинга, как в версии для Windows, здесь нет: в Linux его делает MangoHud.
 
+mod canvas;
 #[path = "../../src/chime.rs"]
 #[allow(dead_code)]
 mod chime;
+mod clips;
 mod config;
 mod desk;
 mod engine;
+mod glass;
+#[path = "../../src/icon.rs"]
+#[allow(dead_code)]
+mod icon;
 mod keys;
+mod net;
+mod panel;
+mod report;
+mod toast;
 mod tray;
+mod update;
+mod window;
 #[path = "../../src/words.rs"]
 #[allow(dead_code)]
 mod words;
@@ -20,7 +32,6 @@ use ksni::blocking::{Handle, TrayMethods};
 use std::{
     env, fs,
     io::{Read, Write},
-    mem::replace,
     os::{
         fd::IntoRawFd,
         unix::{
@@ -31,7 +42,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Stdio, exit},
     sync::{
-        Mutex,
+        LazyLock, Mutex,
         atomic::{AtomicI32, Ordering::Relaxed},
         mpsc::{Receiver, RecvTimeoutError, Sender, channel},
     },
@@ -41,10 +52,75 @@ use std::{
 use tray::Tray;
 use words::tr;
 
+/// Что сейчас происходит: отсюда это берут панель, карточки и меню.
+#[derive(Clone)]
+pub struct Look {
+    config: Config,
+    live: bool,
+    ready: bool,
+    recording: Option<Instant>,
+    /// С какого момента копится повтор.
+    since: Option<Instant>,
+    why: String,
+    /// Поставленная версия, которая ждёт перезапуска.
+    update: Option<String>,
+    screens: Vec<(String, String)>,
+    sounds: Vec<(String, String)>,
+}
+
+pub static LOOK: LazyLock<Mutex<Look>> = LazyLock::new(|| {
+    Mutex::new(Look {
+        config: Config::default(),
+        live: false,
+        ready: true,
+        recording: None,
+        since: None,
+        why: String::new(),
+        update: None,
+        screens: vec![],
+        sounds: vec![],
+    })
+});
+
+impl Look {
+    /// Что можно снимать: значение для otkat.ini и название.
+    fn targets(&self) -> Vec<(String, String)> {
+        let mut all = vec![("auto".into(), tr("сам")), ("portal".into(), tr("выбрать в окне системы"))];
+        let own = |(name, size): &(String, String)| (name.clone(), format!("{name}, {size}"));
+        all.extend(self.screens.iter().filter(|(name, _)| !["portal", "region"].contains(&name.as_str())).map(own));
+        all
+    }
+
+    /// Колонки или микрофоны. Первая строка — «нет».
+    fn devices(&self, out: bool) -> Vec<(String, String)> {
+        // Звук колонок система отдаёт под именем вывода с хвостом .monitor, остальное — микрофоны.
+        let fits = |(name, _): &&(String, String)| name.ends_with(".monitor") == out;
+        let mut all = vec![(String::new(), tr("нет")), ("default".into(), tr("как в системе"))];
+        all.extend(self.sounds.iter().filter(fits).cloned());
+        all
+    }
+}
+
 #[derive(Clone)]
 pub enum Event {
     Save,
+    /// Последние тридцать секунд.
+    Short,
     Record,
+    Panel,
+    /// Сжать для чата этот ролик, а если не назван — последний.
+    Shrink(Option<PathBuf>),
+    Reveal(PathBuf),
+    /// Готов файл, который сделали из ролика.
+    Made(&'static str, PathBuf),
+    Failed(&'static str, String),
+    Told(&'static str, &'static str),
+    /// Показать, как выглядит карточка.
+    Try,
+    /// Проверить обновление, поставлена новая версия, перейти на неё.
+    Check,
+    Updated(String),
+    Restart,
     Folder,
     Settings,
     Report,
@@ -69,6 +145,7 @@ const HELP: &str = "Откат для Linux
 otkat           запустить
 otkat save      сохранить повтор
 otkat record    начать или остановить запись
+otkat panel     открыть панель
 otkat settings  открыть файл настроек
 otkat report    собрать отчёт о работе для разработчика
 otkat quit      выйти
@@ -78,11 +155,12 @@ otkat remove    убрать ярлык, автозапуск и настрой�
 
 fn main() {
     let word = env::args().nth(1).unwrap_or_default();
+    let _ = desk::me(); // пока файл точно на месте
     let mut config = Config::load();
     words::choose(config.language);
     match word.as_str() {
         "" => {}
-        "save" | "record" | "quit" => {
+        "save" | "record" | "panel" | "quit" => {
             if !send(&word) {
                 eprintln!("{}", tr("«Откат» не запущен."));
                 exit(1);
@@ -117,16 +195,15 @@ fn main() {
     if let Err(e) = desk::register() {
         log(format!("Ярлык не записался: {e}"));
     }
-    keys::watch([(Event::Save, config.hotkey.clone()), (Event::Record, config.record.clone())], tell.clone());
-    let tray = Tray {
-        config: config.clone(),
-        live: false,
-        recording: false,
-        ready: true,
-        screens: vec![],
-        sounds: vec![],
-        tell: tell.clone(),
-    };
+    let keys = [(Event::Save, &config.hotkey), (Event::Record, &config.record), (Event::Panel, &config.panel)];
+    keys::watch(keys.map(|(event, key)| (event, key.clone())), tell.clone());
+    let usual = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |why| {
+        log(format!("Сбой: {why}"));
+        report::problem("Сбой", &why.to_string());
+        usual(why);
+    }));
+    let tray = Tray { config: config.clone(), live: false, recording: false, ready: true, tell: tell.clone() };
     // При автозапуске часы с местом для значков могут появиться позже нас.
     let tray = tray.assume_sni_available(true).spawn().map_err(|e| log(format!("Значок: {e}"))).ok();
     App::new(config, tray, tell, events).run();
@@ -140,7 +217,12 @@ struct App {
     kind: Option<Kind>,
     engine: Option<Engine>,
     turn: u32,
-    recording: bool,
+    recording: Option<Instant>,
+    /// Почему экран не снимается.
+    why: String,
+    /// Когда проверять обновление и какая версия уже поставлена.
+    checking: Instant,
+    update: Option<String>,
     /// Настройки поменяли во время записи: применим их после неё.
     changed: bool,
     /// Сколько раз подряд съёмка не удержалась и когда пробовать снова.
@@ -160,7 +242,10 @@ impl App {
             kind,
             engine: None,
             turn: 0,
-            recording: false,
+            recording: None,
+            why: String::new(),
+            checking: Instant::now() + Duration::from_secs(30),
+            update: None,
             changed: false,
             tries: 0,
             again: None,
@@ -175,11 +260,7 @@ impl App {
             app.note("Осталось одно", text, true);
         } else {
             let c = &app.config;
-            app.note(
-                "Откат запущен",
-                &format!("{} — сохранить повтор, {} — начать запись.", c.hotkey, c.record),
-                false,
-            );
+            app.note("Откат запущен", &format!("{} — сохранить повтор, {} — панель.", c.hotkey, c.panel), false);
         }
         app
     }
@@ -207,7 +288,37 @@ impl App {
 
     fn act(&mut self, event: Event) {
         match event {
-            Event::Save => self.save(),
+            Event::Save => self.save(false),
+            Event::Short => self.save(true),
+            Event::Panel => panel::toggle(self.tell.clone()),
+            Event::Shrink(path) => match path.or_else(|| clips::last(&self.config)) {
+                _ if !clips::able() => self.note("Ролик не сжался", "Нужна программа ffmpeg.", true),
+                Some(path) => {
+                    self.note("Сжимаю для чата", "Это займёт время, играть можно дальше.", false);
+                    clips::shrink(path, self.config.limit, self.tell.clone());
+                }
+                None => self.note("Ролик не сжался", "Пока нет ни одного ролика.", true),
+            },
+            Event::Reveal(path) => drop(thread::spawn(move || desk::reveal(&path))),
+            Event::Made(title, path) => self.ready(title, path),
+            Event::Failed(title, why) => self.note(title, &why, true),
+            Event::Told(title, text) => self.note(title, text, false),
+            Event::Try => {
+                chime::play(Tune::Done);
+                match clips::last(&self.config).filter(|_| self.config.notify) {
+                    Some(path) => {
+                        toast::show(toast::Kind::Done, tr("Повтор сохранён"), tr("Так это выглядит."), Some(path))
+                    }
+                    None => self.note("Повтор сохранён", "Так это выглядит.", false),
+                }
+            }
+            Event::Check => update::check(self.tell.clone(), true),
+            Event::Updated(version) => {
+                self.note(&format!("Обновление {version} готово"), "Включится при следующем запуске.", false);
+                self.update = Some(version);
+                self.show();
+            }
+            Event::Restart => self.again_from_start(),
             Event::Record => self.record(),
             Event::Folder => {
                 let _ = fs::create_dir_all(&self.config.folder);
@@ -228,9 +339,11 @@ impl App {
             }
             Event::Set(config) => self.set(*config),
             Event::Lists(screens, sounds) => {
-                if let Some(tray) = &self.tray {
-                    tray.update(|t| (t.screens, t.sounds) = (screens, sounds));
+                {
+                    let mut look = LOOK.lock().unwrap();
+                    (look.screens, look.sounds) = (screens, sounds);
                 }
+                self.show();
             }
             Event::Saved(path) => self.saved(path),
             Event::Ended(turn, why) => self.ended(turn, why),
@@ -241,7 +354,7 @@ impl App {
                 };
                 self.note("Клавиши не достались", text, true);
             }
-            Event::Hello => self.note("Откат уже запущен", "Он живёт значком у часов.", false),
+            Event::Hello => panel::toggle(self.tell.clone()),
             Event::Quit => {}
         }
     }
@@ -272,26 +385,36 @@ impl App {
             }
         }
         let stamp = stamp();
-        if stamp.is_none() || stamp == self.stamp || self.recording {
+        if stamp.is_none() || stamp == self.stamp || self.recording.is_some() {
             return;
         }
         self.stamp = stamp;
         let new = Config::load();
-        let keys = |c: &Config| (c.hotkey.clone(), c.record.clone());
+        let keys = |c: &Config| (c.hotkey.clone(), c.record.clone(), c.panel.clone());
         if keys(&new) != keys(&self.config) {
             // Сочетания берутся один раз при запуске, поэтому начинаем заново.
-            log("Клавиши поменялись, перезапускаюсь".into());
-            self.halt();
-            let _ = fs::remove_file(socket());
-            let e = env::current_exe().map(|me| Command::new(me).exec());
-            log(format!("Перезапуск: {e:?}"));
-            exit(1);
+            log("Клавиши поменялись".into());
+            self.again_from_start();
         }
         self.set(new);
     }
 
+    /// Начинает программу заново на том же месте. Начатая запись при этом сохраняется.
+    fn again_from_start(&mut self) {
+        log("Перезапускаюсь".into());
+        self.halt();
+        let _ = fs::remove_file(socket());
+        let e = Command::new(desk::me()).exec();
+        log(format!("Перезапуск не удался: {e}"));
+        exit(1);
+    }
+
     fn set(&mut self, new: Config) {
-        let filmed = |c: &Config| Config { chime: 0, notify: true, language: 0, ..c.clone() };
+        // Из-за чего съёмку надо включать заново. Остальное меняется на ходу и повтора не стоит.
+        let filmed = |c: &Config| {
+            let sound = (c.sound.clone(), c.mic.clone(), c.split);
+            (c.seconds, c.fps, c.mbps, c.codec.clone(), c.screen.clone(), c.folder.clone(), sound)
+        };
         let same = filmed(&new) == filmed(&self.config);
         self.config = new;
         words::choose(self.config.language);
@@ -300,7 +423,7 @@ impl App {
             self.note("Настройки не сохранились", &e.to_string(), true);
         }
         self.stamp = stamp();
-        if !same && self.recording {
+        if !same && self.recording.is_some() {
             self.changed = true;
         } else if !same {
             self.restart();
@@ -328,19 +451,22 @@ impl App {
         let Some(kind) = self.kind else { return false };
         self.turn += 1;
         match Engine::start(kind, &self.config, file, self.turn, self.tell.clone()) {
-            Ok(engine) => self.engine = Some(engine),
+            Ok(engine) => {
+                self.why.clear();
+                self.engine = Some(engine);
+            }
             Err(e) => self.note("Экран не снимается", &e.to_string(), true),
         }
         self.engine.is_some()
     }
 
-    fn save(&mut self) {
+    fn save(&mut self, short: bool) {
         if self.config.seconds == 0 {
             let text = "Повторы выключены: выберите длину повтора в меню значка.";
             return self.note("Повтор не сохранился", text, true);
         }
         if let Some(engine) = &mut self.engine
-            && (engine.waiting.is_some() || engine.save())
+            && (engine.waiting.is_some() || if short { engine.short() } else { engine.save() })
         {
             return; // о готовом файле расскажет `saved`
         }
@@ -351,7 +477,7 @@ impl App {
     }
 
     fn record(&mut self) {
-        if self.recording {
+        if self.recording.is_some() {
             return self.finish();
         }
         chime::play(Tune::Start);
@@ -363,7 +489,7 @@ impl App {
             let file = free(Path::new(&self.config.folder), &clock());
             self.start(Some(&file))
         };
-        self.recording = started;
+        self.recording = started.then(Instant::now);
         if started {
             self.note("Идёт запись", &format!("{} — остановить", self.config.record), false);
         } else {
@@ -377,7 +503,7 @@ impl App {
         match &mut self.engine {
             Some(engine) if !engine.solo && !self.changed => {
                 engine.record(true);
-                self.recording = false;
+                self.recording = None;
                 self.show();
             }
             _ => self.restart(),
@@ -388,7 +514,7 @@ impl App {
     fn halt(&mut self) {
         let Some(mut engine) = self.engine.take() else { return };
         // Без повторов файл дописывает сама остановка, а запись рядом с повтором надо закончить и подождать.
-        if replace(&mut self.recording, false) && !engine.solo {
+        if self.recording.take().is_some() && !engine.solo {
             engine.record(true);
         }
         let until = Instant::now() + Duration::from_secs(20);
@@ -411,15 +537,25 @@ impl App {
         if let Some(engine) = &mut self.engine {
             engine.waiting = None;
         }
-        if desk::LAST.lock().unwrap().replace(path.clone()) == Some(path.clone()) {
+        if desk::LAST.lock().unwrap().as_ref() == Some(&path) {
             return; // об этом файле уже рассказали
         }
         let name = path.file_name().unwrap_or_default().to_string_lossy();
-        let size = fs::metadata(&path).map_or(0, |m| m.len()) / 1_000_000;
         let title =
             if name.contains("Replay") { "Повтор сохранён" } else { "Запись сохранена" };
+        self.ready(title, path.clone());
+    }
+
+    /// Говорит о готовом ролике.
+    fn ready(&self, title: &str, path: PathBuf) {
         chime::play(Tune::Done);
-        self.note(title, &format!("{name}\n{size} МБ"), false);
+        *desk::LAST.lock().unwrap() = Some(path.clone());
+        let name = path.file_stem().unwrap_or_default().to_string_lossy().replace('_', " ");
+        let text = format!("{name}\n{}", clips::weight(fs::metadata(&path).map_or(0, |m| m.len())));
+        log(format!("{title}. {}", path.display()));
+        if self.config.notify {
+            toast::show(toast::Kind::Done, tr(title), text, Some(path));
+        }
     }
 
     fn ended(&mut self, turn: u32, why: String) {
@@ -432,7 +568,7 @@ impl App {
         let lived = engine.since.elapsed();
         let code = engine.stop();
         log(format!("Съёмка закончилась сама: код {code:?}, проработала {} с", lived.as_secs()));
-        if replace(&mut self.recording, false) {
+        if self.recording.take().is_some() {
             chime::play(Tune::Bad);
             self.note("Запись остановилась", &why, true);
         }
@@ -450,12 +586,17 @@ impl App {
             } else {
                 why
             };
+            self.why = why.clone();
             self.note("Экран не снимается", &why, true);
         }
         self.show();
     }
 
     fn tick(&mut self) {
+        if self.config.update && self.update.is_none() && self.checking <= Instant::now() {
+            self.checking = Instant::now() + update::EVERY;
+            update::check(self.tell.clone(), false);
+        }
         if self.again.is_some_and(|at| at <= Instant::now()) {
             self.replay();
             self.show();
@@ -506,17 +647,30 @@ impl App {
     }
 
     fn note(&self, title: &str, text: &str, bad: bool) {
+        log(format!("{title}. {text}"));
+        if bad {
+            report::problem(title, text);
+        }
         if self.config.notify || bad {
-            desk::note(title, text, bad);
-        } else {
-            log(format!("{title}. {text}"));
+            let kind = match bad {
+                true => toast::Kind::Bad,
+                false if self.recording.is_some() => toast::Kind::Record,
+                false => toast::Kind::Info,
+            };
+            toast::show(kind, tr(title), tr(text), None);
         }
     }
 
     fn show(&self) {
+        let (live, recording, ready) = (self.engine.is_some(), self.recording.is_some(), self.kind.is_some());
+        let config = self.config.clone();
+        {
+            let mut look = LOOK.lock().unwrap();
+            (look.config, look.live, look.ready, look.recording) = (config.clone(), live, ready, self.recording);
+            look.since = self.engine.as_ref().map(|e| e.since);
+            (look.why, look.update) = (self.why.clone(), self.update.clone());
+        }
         if let Some(tray) = &self.tray {
-            let (live, recording, ready) = (self.engine.is_some(), self.recording, self.kind.is_some());
-            let config = self.config.clone();
             tray.update(|t| (t.live, t.recording, t.ready, t.config) = (live, recording, ready, config));
         }
     }
@@ -534,9 +688,13 @@ fn free(folder: &Path, name: &str) -> PathBuf {
 
 /// Местное время вида 2026-12-31 20-15-00.
 fn clock() -> String {
+    local(unsafe { libc::time(std::ptr::null_mut()) })
+}
+
+pub fn local(seconds: i64) -> String {
     unsafe {
         let mut t = std::mem::zeroed();
-        libc::localtime_r(&libc::time(std::ptr::null_mut()), &mut t);
+        libc::localtime_r(&seconds, &mut t);
         let (year, month) = (t.tm_year + 1900, t.tm_mon + 1);
         format!("{year}-{month:02}-{:02} {:02}-{:02}-{:02}", t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec)
     }
@@ -581,6 +739,7 @@ fn listen(tell: Sender<Event>) -> std::io::Result<()> {
             let event = match word.as_str() {
                 "save" => Event::Save,
                 "record" => Event::Record,
+                "panel" => Event::Panel,
                 "hello" => Event::Hello,
                 "quit" => Event::Quit,
                 _ => continue,
@@ -614,8 +773,14 @@ fn settings(config: &Config) {
     desk::open(&config::path());
 }
 
-/// Всё, что нужно, чтобы разобраться с чужим компьютером издалека.
 fn report() -> PathBuf {
+    let path = home().join("otkat-report.txt");
+    let _ = fs::write(&path, summary());
+    path
+}
+
+/// Всё, что нужно, чтобы разобраться с чужим компьютером издалека.
+pub fn summary() -> String {
     let read = |path: &str| fs::read_to_string(path).unwrap_or_default();
     let vars =
         ["XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE", "WAYLAND_DISPLAY", "DISPLAY", "GAMESCOPE_WAYLAND_DISPLAY", "LANG"];
@@ -641,7 +806,5 @@ fn report() -> PathBuf {
         read(&config::path().to_string_lossy()),
         lines[lines.len().saturating_sub(300)..].join("\n"),
     );
-    let path = home().join("otkat-report.txt");
-    let _ = fs::write(&path, text.replace(&*home().to_string_lossy(), "~")); // имя пользователя никому не нужно
-    path
+    text.replace(&*home().to_string_lossy(), "~") // имя пользователя никому не нужно
 }
