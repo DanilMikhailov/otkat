@@ -2,7 +2,7 @@
 
 <p align="center">
   Instant replay, screen recording and a performance overlay for Windows.<br>
-  One small program written in Rust. Nothing to install, nothing injected into your game.
+  One small program written in Rust. Nothing injected into your game.
 </p>
 
 <p align="center">
@@ -92,7 +92,9 @@ Drag the slider from air (1.00) through glass (1.52) to diamond (2.42), or switc
 
 1. Download [`otkat.exe`](https://github.com/DanilMikhailov/otkat/releases/latest/download/otkat.exe) and run it. It isn't signed, so
    Windows may warn about an unknown publisher the first time.
-2. To add it to the Start menu and to Installed apps, open the settings, **Program**, and turn on **In Start and installed apps**.
+2. Otkat offers to install itself: it moves to its own folder, adds itself to the Start menu and starts with Windows. Windows
+   asks for administrator rights once, for exact FPS. If you refuse, FPS is approximate and everything else works the same.
+   Choose **Don't install** to keep it as a single portable file.
 3. A red dot by the clock means the screen is being captured. Press **Alt+F10** to save a replay.
 4. Clips are in `Videos\Otkat`. Press **Alt+F8** to open the panel and change anything.
 

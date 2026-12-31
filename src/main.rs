@@ -33,6 +33,7 @@ mod settings;
 mod share;
 mod toast;
 mod update;
+mod user;
 mod video;
 mod view;
 mod words;
