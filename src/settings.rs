@@ -3,11 +3,12 @@
 use crate::icon::Icon;
 use crate::words::{LANGS, tr};
 use crate::{
-    FPS, MBPS, RECORDING, SECONDS, amd, audio, autostart,
+    FPS, MBPS, RECORDING, SECONDS, amd, audio, autostart, chime,
     clips::{self, Act},
     clock,
     codec::CODECS,
     config::{Config, DIAMOND, Profile, flip},
+    cut::{self, Movie},
     driver, folder, frames, game,
     heat::{self, SENSORS},
     human, install, memory,
@@ -884,6 +885,62 @@ fn moment(seconds: f64) -> String {
     format!("{},{}", clock(seconds as i64), (seconds * 10.0) as i64 % 10)
 }
 
+/// Какой звук останется в ролике: дорожка, громкость и плавные края.
+fn voices(edit: &clips::Edit, movie: &Movie) -> Vec<Row> {
+    let now = &edit.sound;
+    if movie.voices.is_empty() {
+        return vec![row("В этом ролике нет звука.", Note)];
+    }
+    let set = |edit: &dyn Fn(&mut cut::Sound)| {
+        let mut sound = now.clone();
+        edit(&mut sound);
+        Action::Clip(Act::Sound(sound))
+    };
+    let count = movie.voices.len();
+    let mut picks = vec![(if count > 1 { "все дорожки" } else { "как есть" }.to_string(), cut::Pick::All)];
+    if count > 1 {
+        picks.extend(movie.voices.iter().enumerate().map(|(i, name)| (name.clone(), cut::Pick::One(i))));
+    }
+    if count > 2 && movie.ours {
+        picks.push(("свой микс".into(), cut::Pick::Own));
+    }
+    picks.push(("без звука".into(), cut::Pick::Mute));
+    let at = picks.iter().position(|(_, pick)| *pick == now.pick).unwrap_or(0);
+    let picks = picks.into_iter().map(|(name, pick)| (name, set(&|s| s.pick = pick)));
+    let mut all = vec![row("Звук", Head), row("Дорожка", Pick(picks.collect(), at))];
+    if now.pick == cut::Pick::Mute {
+        return all;
+    }
+    if !movie.ours {
+        all.push(row("Громкость меняется только у звука «Отката».", Note));
+        return all;
+    }
+    let volume = |name: &str, i: usize| {
+        let level = now.levels[i];
+        let step = |to: u32| set(&|s| s.levels[i] = to);
+        row(name, Step(format!("{level} %"), step(level.saturating_sub(10)), step((level + 10).min(200))))
+    };
+    if now.pick == cut::Pick::Own {
+        all.extend((1..count).map(|n| volume(&movie.voices[n], n + 1)));
+    } else {
+        all.push(volume("Громкость", 0));
+    }
+    let edges = [0, 5, 10, 20, 30];
+    let label = |v: u32| match v {
+        0 => "нет".to_string(),
+        v => format!("{},{} с", v / 10, v % 10),
+    };
+    let edge = edges.iter().position(|v| *v == now.fade).unwrap_or(0);
+    all.push(row("Плавные края", Pick(edges.map(|v| (label(v), set(&|s| s.fade = v))).into(), edge)));
+    let text = if chime::LISTENING.load(Relaxed) { "Остановить" } else { "Послушать начало" };
+    all.push(row(text, Do(Action::Clip(Act::Listen))));
+    if count < 3 {
+        all.push(row("Чтобы компьютер и микрофон были порознь,", Note));
+        all.push(row("включите «Отдельные дорожки» в разделе «Звук».", Note));
+    }
+    all
+}
+
 fn clip() -> Vec<Row> {
     let Some(edit) = clips::EDIT.lock().unwrap().clone() else {
         return vec![row("Этого ролика больше нет.", Note)];
@@ -904,8 +961,13 @@ fn clip() -> Vec<Row> {
                 ),
             ),
             row("Конец", Step(moment(edit.end), step(Act::End(edit.end - 1.0)), step(Act::End(edit.end + 1.0)))),
-            row(format!("Вырезать {}", moment(edit.end - edit.start)), act(Act::Cut)),
         ]);
+        all.extend(voices(&edit, movie));
+        let text = match edit.whole() && edit.tuned() {
+            true => "Сохранить копию".into(),
+            false => format!("Вырезать {}", moment(edit.end - edit.start)),
+        };
+        all.push(row(text, act(Act::Cut)));
         if !movie.marks.is_empty() {
             all.push(row("Метки", Head));
             let mark =
