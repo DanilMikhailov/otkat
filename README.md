@@ -135,7 +135,7 @@ Every key can be changed. NVIDIA App uses some of the same ones, so change them 
 
 ### On Linux
 
-An early Linux version with replays, recording, hotkeys and a tray menu lives in [`linux/`](linux/README.md). It has no glass panel or performance overlay yet.
+There is a [Linux version](linux/README.md) too, with the same glass panel, replays, recording, clip trimming and automatic updates. It has no performance overlay yet.
 
 ## How it works
 
