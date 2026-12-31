@@ -109,14 +109,22 @@ fn main() {
         let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
         std::process::exit(unsafe { job() }.map_or_else(|e| e.code().0, |_| 0));
     }
+    if let [_, word, choice, user] = &words[..]
+        && word == install::RIGHTS
+    {
+        let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+        let done = unsafe { install::rights(choice.parse().unwrap_or(0), user) };
+        std::process::exit(done.map_or_else(|e| e.code().0, |_| 0));
+    }
     if words.iter().any(|word| word == install::REMOVE) {
         let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
         words::choose(load().language);
         let text = match install::remove() {
-            Ok(()) => "«Откат» убран из меню «Пуск», автозапуска и списка программ. Чтобы удалить его совсем, выйдите из программы и сотрите её файл: папка с ним сейчас откроется.".into(),
+            Ok(text) => text.into(),
             Err(e) => e.to_string(),
         };
         unsafe { MessageBoxW(None, &HSTRING::from(tr(&text)), &HSTRING::from(tr("Откат")), MB_ICONINFORMATION) };
+        install::erase();
         return;
     }
     if let Err(e) = unsafe { run() } {
@@ -156,7 +164,14 @@ unsafe fn run() -> Result<()> {
     dress(&cfg);
     install::refresh();
     let problem = register(&cfg);
-    if problem.is_some() || !std::env::args().any(|word| word == autostart::QUIET) {
+    let words: Vec<_> = std::env::args().collect();
+    let quiet = words.iter().any(|word| word == autostart::QUIET || word == install::SETUP);
+    if let [_, word, choice, from] = &words[..]
+        && word == install::SETUP
+    {
+        install::finish(choice.parse().unwrap_or(0), from.into());
+    }
+    if problem.is_some() || !quiet {
         let hint = problem.unwrap_or_else(|| {
             format!("{} — сохранить последние {}, {} — начать запись.", cfg.hotkey, human(cfg.seconds), cfg.record)
         });
@@ -204,7 +219,9 @@ unsafe fn run() -> Result<()> {
         lost: false,
     };
     app.refresh();
-    if cfg.pinned {
+    if cfg.ask_install && !quiet && !install::at_home() {
+        app.open(Page::Setup, true);
+    } else if cfg.pinned {
         app.open(Page::Main, false);
     }
 
@@ -283,6 +300,7 @@ impl App {
                 _ => self.act(Action::Save),
             },
             (WM_TIMER, _) => self.refresh(),
+            (WM_CLOSE, _) if msg.hwnd == self.window => self.quit(None), // программу удаляют
             (WM_DISPLAYCHANGE, _) => {
                 arrange();
                 if CONFIG.lock().unwrap().pinned {
@@ -331,11 +349,15 @@ impl App {
                 }
             }
             Action::Compare(list, i) => monitor::compare(list, i),
-            Action::Restart => self.quit(true),
-            Action::Install(on) => {
-                if let Err(e) = install::set(on) {
-                    fail("Меню «Пуск» не изменилось", e.to_string());
-                }
+            Action::Restart => self.quit(restart()),
+            Action::Choose(bit) => drop(install::CHOICE.fetch_xor(bit, Relaxed)),
+            Action::Install => match install::begin() {
+                Ok(next) => self.quit(Some(next)),
+                Err(e) => fail("Установить не получилось", e.to_string()),
+            },
+            Action::Later => {
+                store(|c| c.ask_install = false);
+                self.close();
             }
             Action::Try => {
                 beep(true);
@@ -345,7 +367,7 @@ impl App {
             }
             // Из меню значка спрашиваем так же, как из панели.
             Action::Exit if CONFIG.lock().unwrap().ask_exit => unsafe { self.open(Page::Quit, true) },
-            Action::Leave => self.quit(false),
+            Action::Leave => self.quit(None),
             Action::Autostart(on) => {
                 if let Err(e) = autostart::set(on) {
                     fail("Автозапуск не изменился", e.to_string());
@@ -375,7 +397,7 @@ impl App {
             }
             Action::Apply(cfg) => self.change(*cfg),
             Action::Close => self.close(),
-            Action::Exit => self.quit(false),
+            Action::Exit => self.quit(None),
         }
     }
 
@@ -429,7 +451,7 @@ impl App {
             || self.panel.is_some() && !CONFIG.lock().unwrap().pinned;
         if !busy && update::due() {
             log("Перезапуск в новую версию".into());
-            self.quit(true);
+            self.quit(restart());
         }
         if std::mem::take(&mut self.lost) {
             unsafe { self.open(Page::Main, false) };
@@ -573,15 +595,15 @@ impl App {
         }
     }
 
-    /// `again` — запустить программу заново, уже новую.
-    fn quit(&mut self, again: bool) -> ! {
+    /// `next` — что запустить, когда всё закончено.
+    fn quit(&mut self, next: Option<Command>) -> ! {
         self.panel = None;
         files::finish();
         monitor::finish();
         frames::stop();
         let _ = unsafe { Shell_NotifyIconW(NIM_DELETE, &self.icon_data()) };
-        if again && let Ok(exe) = std::env::current_exe() {
-            let _ = Command::new(exe).arg(autostart::QUIET).spawn(); // она подождёт, пока мы закроемся
+        if let Some(mut next) = next {
+            let _ = next.spawn(); // программа подождёт, пока мы закроемся
         }
         std::process::exit(0)
     }
@@ -589,6 +611,13 @@ impl App {
     fn icon_data(&self) -> NOTIFYICONDATAW {
         NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: self.window, uID: 1, ..Default::default() }
     }
+}
+
+/// Эта же программа заново, уже новая.
+fn restart() -> Option<Command> {
+    let mut next = Command::new(std::env::current_exe().ok()?);
+    next.arg(autostart::QUIET);
+    Some(next)
 }
 
 /// Строка меню. Её номер — место действия в списке, считая с единицы: ноль значит, что ничего не выбрано.

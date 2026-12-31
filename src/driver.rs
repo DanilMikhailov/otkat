@@ -298,14 +298,7 @@ pub fn set(on: bool) {
     thread::spawn(move || {
         match unsafe { elevate(if on { INSTALL } else { REMOVE }) } {
             Ok(()) if on => {
-                // Ради неё датчик и ставили: сразу показываем поверх игры и на графике.
-                store(|c| {
-                    for list in [&mut c.metrics, &mut c.temps] {
-                        if !list.iter().any(|id| id == "cpu_temp") {
-                            list.push("cpu_temp".into());
-                        }
-                    }
-                });
+                show();
                 note("Датчик процессора включён", "Температура появится через пару секунд.".into());
             }
             Ok(()) => {
@@ -318,13 +311,24 @@ pub fn set(on: bool) {
     });
 }
 
+/// Ради неё датчик и ставили: сразу показываем температуру поверх игры и на графике.
+pub fn show() {
+    store(|c| {
+        for list in [&mut c.metrics, &mut c.temps] {
+            if !list.iter().any(|id| id == "cpu_temp") {
+                list.push("cpu_temp".into());
+            }
+        }
+    });
+}
+
 /// Для удаления программы: ждёт, пока датчик уберётся.
 pub fn elevated_remove() -> Result<()> {
     unsafe { elevate(REMOVE) }
 }
 
 /// Запускает эту же программу с правами администратора и ждёт, чем кончится.
-unsafe fn elevate(word: &str) -> Result<()> {
+pub unsafe fn elevate(word: &str) -> Result<()> {
     let (exe, word) = (HSTRING::from(std::env::current_exe()?.as_path()), HSTRING::from(word));
     let mut run = SHELLEXECUTEINFOW {
         cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
