@@ -92,3 +92,21 @@ Windows один раз спросит права администратора.|
 Установка прошла не полностью|The installation is incomplete|Installation unvollständig|La instalación quedó incompleta|Installation incomplète|安装未完成
 Программа ещё работает. Выйдите из неё и удалите снова.|Otkat is still running. Exit it and uninstall again.|Otkat läuft noch. Beenden Sie es und deinstallieren Sie erneut.|Otkat sigue abierto. Ciérralo y desinstálalo de nuevo.|Otkat est encore ouvert. Quittez-le puis désinstallez à nouveau.|Otkat 仍在运行，请退出后重新卸载。
 «Откат» удалён. Ролики остались на месте.|Otkat has been removed. Your clips are still there.|Otkat wurde entfernt. Ihre Clips sind noch da.|Otkat se ha eliminado. Tus clips siguen en su sitio.|Otkat a été supprimé. Vos clips sont toujours là.|Otkat 已删除，视频仍保留。
+копия|copy|Kopie|copia|copie|副本
+Копия сохранена|Copy saved|Kopie gespeichert|Copia guardada|Copie enregistrée|副本已保存
+Копия не сохранилась|The copy was not saved|Kopie nicht gespeichert|La copia no se guardó|Copie non enregistrée|副本未保存
+Сохранить копию|Save a copy|Kopie speichern|Guardar una copia|Enregistrer une copie|保存副本
+Дорожка|Track|Spur|Pista|Piste|音轨
+все дорожки|all tracks|alle Spuren|todas|toutes|全部音轨
+свой микс|own mix|eigener Mix|mezcla propia|mixage perso|自定义混音
+Плавные края|Fade in and out|Ein- und ausblenden|Fundido|Fondu|淡入淡出
+Послушать начало|Listen to the start|Anfang anhören|Escuchar el inicio|Écouter le début|试听开头
+Остановить|Stop|Stopp|Detener|Arrêter|停止
+Звук не проигрывается|The sound can’t be played|Ton lässt sich nicht abspielen|No se puede reproducir el sonido|Impossible de lire le son|无法播放声音
+В этом ролике нет звука.|This clip has no sound.|Dieser Clip hat keinen Ton.|Este clip no tiene sonido.|Ce clip n’a pas de son.|此视频没有声音。
+Громкость меняется только у звука «Отката».|Volume works only for Otkat’s own sound.|Lautstärke geht nur bei Otkat-Ton.|El volumen solo cambia en clips de Otkat.|Volume réglable seulement pour le son d’Otkat.|仅支持调整 Otkat 录制的声音。
+Чтобы компьютер и микрофон были порознь,|To keep computer and microphone apart,|Für Computer und Mikrofon einzeln|Para separar equipo y micrófono,|Pour séparer ordinateur et micro,|如需将电脑和麦克风分开，
+включите «Отдельные дорожки» в разделе «Звук».|turn on “Separate tracks” under “Sound and mic”.|„Getrennte Spuren“ im Tonbereich einschalten.|activa «Pistas separadas» en «Sonido».|activez les pistes séparées dans « Son ».|请在声音设置中开启独立音轨。
+Раскодирование звука|Decoding sound|Ton dekodieren|Decodificación de sonido|Décodage du son|声音解码
+Сжатие звука|Encoding sound|Ton kodieren|Codificación de sonido|Encodage du son|声音编码
+Windows раскодирует звук в непонятный вид.|Windows decodes the sound into an unknown format.|Windows dekodiert den Ton in ein unbekanntes Format.|Windows decodifica el sonido en un formato desconocido.|Windows décode le son dans un format inconnu.|Windows 将声音解码为未知格式。

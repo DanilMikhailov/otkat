@@ -40,7 +40,7 @@ press <kbd>Alt</kbd>+<kbd>F10</kbd> and it is already an MP4. Nothing is injecte
 | **Hardware encoding** | H.264, HEVC or AV1 on NVIDIA, AMD and Intel graphics. If your card can't do the one you picked, Otkat tells you and falls back to H.264. |
 | **Sound your way** | Any mix of speakers, microphones or single apps, such as the game without the voice chat. Each source has its own volume, and separate tracks are there if you edit. |
 | **Knows your games** | Record only while a game is running, sort clips into folders by game, and keep quality, frame rate and sound for each one. |
-| **Lively notifications** | A small card slides in with a frame from your clip and its own sound. It never ends up in a recording and doesn't catch the mouse in a game. |
+| **Lively notifications** | A card made of the same glass as the panel rolls in like a drop, with a frame from your clip and its own sound. It never ends up in a recording and doesn't catch the mouse in a game. |
 
 ## Keep the good part
 
@@ -52,6 +52,7 @@ press <kbd>Alt</kbd>+<kbd>F10</kbd> and it is already an MP4. Nothing is injecte
 Press <kbd>Alt</kbd>+<kbd>F5</kbd> when something great happens. Later, open the clip, click the mark and save just that piece.
 
 - **Trim** without re-encoding: instant, with no quality lost.
+- **Pick the sound**: one track, your own mix of computer and microphone, or silence, with volume and fades. Listen before you save; the picture is never touched.
 - **Marks** become chapters in the MP4.
 - **Shrink** for chat: a copy under 20 MB, straight to the clipboard.
 - **Clean up** by itself: set a size limit and the oldest replays go first.

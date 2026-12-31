@@ -3,10 +3,10 @@
 use super::*;
 
 /// Кнопка во время записи: на таком красном читаются белые буквы.
-pub(super) const DEEP: [f32; 3] = [0.72, 0.09, 0.09];
+pub(crate) const DEEP: [f32; 3] = [0.72, 0.09, 0.09];
 
 #[derive(Clone, Copy)]
-pub(super) enum Font {
+pub(crate) enum Font {
     Title,
     Button,
     Label,
@@ -15,42 +15,48 @@ pub(super) enum Font {
 }
 
 /// Проходы шейдера glass.hlsl; `Graphics::draw` называет их по номеру.
-pub(super) const PASSES: [PCSTR; 6] =
+pub(crate) const PASSES: [PCSTR; 6] =
     [s!("shrink"), s!("blur_x"), s!("blur_y"), s!("slab"), s!("drops"), s!("measure")];
 
 /// Картинка, в которую можно рисовать и из которой можно читать.
-pub(super) struct Layer {
-    pub(super) size: [u32; 2],
-    pub(super) view: ID3D11ShaderResourceView,
-    pub(super) target: ID3D11RenderTargetView,
+pub(crate) struct Layer {
+    pub(crate) size: [u32; 2],
+    pub(crate) view: ID3D11ShaderResourceView,
+    pub(crate) target: ID3D11RenderTargetView,
 }
 
-pub(super) struct Graphics {
-    pub(super) size: [u32; 2],
-    pub(super) device: ID3D11Device,
-    pub(super) context: ID3D11DeviceContext,
-    pub(super) swapchain: IDXGISwapChain1,
-    pub(super) screen: ID3D11RenderTargetView,
+pub(crate) struct Graphics {
+    pub(crate) size: [u32; 2],
+    pub(crate) device: ID3D11Device,
+    pub(crate) context: ID3D11DeviceContext,
+    pub(crate) swapchain: IDXGISwapChain1,
+    pub(crate) screen: ID3D11RenderTargetView,
     /// Экран под панелью: общий дескриптор текстуры, сама текстура и её размер.
-    pub(super) backdrop: Option<(isize, ID3D11ShaderResourceView, [f32; 2])>,
-    pub(super) small: [Layer; 2],
+    pub(crate) backdrop: Option<(isize, ID3D11ShaderResourceView, [f32; 2])>,
+    pub(crate) small: [Layer; 2],
     /// Один пиксель со средней яркостью и его копия, доступная процессору.
-    pub(super) average: (ID3D11Texture2D, Layer, ID3D11Texture2D),
-    pub(super) ink: Layer,
-    pub(super) slab: Layer,
-    pub(super) vertex: ID3D11VertexShader,
-    pub(super) pixel: Vec<ID3D11PixelShader>,
-    pub(super) constants: ID3D11Buffer,
-    pub(super) sampler: ID3D11SamplerState,
-    pub(super) canvas: Canvas,
-    pub(super) fonts: [IDWriteTextFormat; 5],
+    pub(crate) average: (ID3D11Texture2D, Layer, ID3D11Texture2D),
+    pub(crate) ink: Layer,
+    pub(crate) slab: Layer,
+    pub(crate) vertex: ID3D11VertexShader,
+    pub(crate) pixel: Vec<ID3D11PixelShader>,
+    pub(crate) constants: ID3D11Buffer,
+    pub(crate) sampler: ID3D11SamplerState,
+    pub(crate) canvas: Canvas,
+    pub(crate) fonts: [IDWriteTextFormat; 5],
     /// Держит картинку в окне, пока жив.
-    pub(super) _hold: Hold,
+    pub(crate) _hold: Hold,
 }
 
 impl Graphics {
     /// `adapter` — та же видеокарта, что снимает экран под панелью: иначе текстуру не передать.
-    pub(super) unsafe fn new(window: HWND, size: [u32; 2], unit: f32, adapter: &IDXGIAdapter1) -> Result<Self> {
+    pub(crate) unsafe fn new(
+        window: HWND,
+        size: [u32; 2],
+        unit: f32,
+        margin: f32,
+        adapter: &IDXGIAdapter1,
+    ) -> Result<Self> {
         let (device, context) = open_device(adapter, D3D11_CREATE_DEVICE_FLAG(0))?;
         // Обычно в очереди до трёх кадров: ползунок и картинка под стеклом заметно отставали бы.
         device.cast::<IDXGIDevice1>()?.SetMaximumFrameLatency(1)?;
@@ -105,7 +111,7 @@ impl Graphics {
             Some(&mut sampler),
         )?;
 
-        let canvas = Canvas::new(&paper.cast::<IDXGISurface>()?, unit, MARGIN)?;
+        let canvas = Canvas::new(&paper.cast::<IDXGISurface>()?, unit, margin)?;
         let font = |weight, size| canvas.font(weight, size);
         Ok(Self {
             size,
@@ -135,7 +141,7 @@ impl Graphics {
     }
 
     /// Стекло в пять проходов: уменьшить экран, размыть вдоль и поперёк, положить панель, сверху — капли.
-    pub(super) unsafe fn draw(&mut self, frame: &Frame) -> Result<bool> {
+    pub(crate) unsafe fn draw(&mut self, frame: &Frame) -> Result<bool> {
         self.find_backdrop();
         let mut frame = *frame;
         frame.window = self.size.map(|v| v as f32);
@@ -163,7 +169,7 @@ impl Graphics {
     }
 
     /// Яркость фона, измеренная на прошлом кадре: он уже готов, и ждать видеокарту не нужно.
-    pub(super) unsafe fn brightness(&self) -> Result<f32> {
+    pub(crate) unsafe fn brightness(&self) -> Result<f32> {
         let readable = &self.average.2;
         let mut map = D3D11_MAPPED_SUBRESOURCE::default();
         self.context.Map(readable, 0, D3D11_MAP_READ, 0, Some(&mut map))?;
@@ -172,7 +178,7 @@ impl Graphics {
         Ok(value)
     }
 
-    pub(super) unsafe fn pass(
+    pub(crate) unsafe fn pass(
         &self,
         shader: usize,
         from: [Option<&ID3D11ShaderResourceView>; 3],
@@ -195,7 +201,7 @@ impl Graphics {
 
     /// Запись могла перезапуститься и завести новую текстуру — тогда подключаемся к ней.
     /// Пока новой нет, показываем прежнюю, чтобы стекло не моргало.
-    pub(super) unsafe fn find_backdrop(&mut self) {
+    pub(crate) unsafe fn find_backdrop(&mut self) {
         let Some((handle, w, h)) = *BACKDROP.lock().unwrap() else {
             return;
         };
@@ -214,11 +220,11 @@ impl Graphics {
     }
 
     /// Имя ролика: его дал пользователь или программа, и переводить его нельзя.
-    pub(super) unsafe fn raw(&self, ink: [f32; 3], name: &str, r: Rect) {
+    pub(crate) unsafe fn raw(&self, ink: [f32; 3], name: &str, r: Rect) {
         self.canvas.text(ink, name, &self.fonts[Font::Label as usize], LEADING, r, 1.0);
     }
 
-    pub(super) unsafe fn text(
+    pub(crate) unsafe fn text(
         &self,
         ink: [f32; 3],
         text: &str,
@@ -231,7 +237,7 @@ impl Graphics {
     }
 }
 
-pub(super) unsafe fn layer(device: &ID3D11Device, size: [u32; 2]) -> Result<(ID3D11Texture2D, Layer)> {
+pub(crate) unsafe fn layer(device: &ID3D11Device, size: [u32; 2]) -> Result<(ID3D11Texture2D, Layer)> {
     let (format, none) = (DXGI_FORMAT_B8G8R8A8_UNORM, D3D11_RESOURCE_MISC_FLAG(0));
     let texture = texture(device, (size[0], size[1]), format, D3D11_BIND_SHADER_RESOURCE, none)?;
     let (mut view, mut target) = (None, None);
@@ -240,9 +246,15 @@ pub(super) unsafe fn layer(device: &ID3D11Device, size: [u32; 2]) -> Result<(ID3
     Ok((texture, Layer { size, view: view.unwrap(), target: target.unwrap() }))
 }
 
-/// Компилятор HLSL входит в Windows, поэтому шейдер лежит в программе исходным текстом.
-pub(super) unsafe fn compile(entry: PCSTR, model: PCSTR) -> Result<Vec<u8>> {
+/// Компилятор HLSL входит в Windows, поэтому шейдер лежит в программе исходным текстом. Готовое запоминаем:
+/// карточке уведомления ждать его каждый раз некогда.
+pub(crate) unsafe fn compile(entry: PCSTR, model: PCSTR) -> Result<Vec<u8>> {
     const SOURCE: &str = include_str!("../glass.hlsl");
+    static READY: Mutex<Vec<(Vec<u8>, Vec<u8>)>> = Mutex::new(vec![]);
+    let name = entry.as_bytes().to_vec();
+    if let Some((_, code)) = READY.lock().unwrap().iter().find(|(known, _)| *known == name) {
+        return Ok(code.clone());
+    }
     let bytes = |blob: &ID3DBlob| {
         std::slice::from_raw_parts(blob.GetBufferPointer() as *const u8, blob.GetBufferSize()).to_vec()
     };
@@ -261,7 +273,10 @@ pub(super) unsafe fn compile(entry: PCSTR, model: PCSTR) -> Result<Vec<u8>> {
         Some(&mut errors),
     );
     match (done, code) {
-        (Ok(()), Some(code)) => Ok(bytes(&code)),
+        (Ok(()), Some(code)) => {
+            READY.lock().unwrap().push((name, bytes(&code)));
+            Ok(bytes(&code))
+        }
         (result, _) => {
             let why = errors.map(|e| String::from_utf8_lossy(&bytes(&e)).into_owned()).unwrap_or_default();
             Err(Error::new(result.err().map_or(E_FAIL, |e| e.code()), why))
