@@ -133,6 +133,10 @@ Drag the slider from air through glass to diamond, or switch to matte.
 
 Every key can be changed. NVIDIA App uses some of the same ones, so change them in one of the two if they clash.
 
+### On Linux
+
+An early Linux version with replays, recording, hotkeys and a tray menu lives in [`linux/`](linux/README.md). It has no glass panel or performance overlay yet.
+
 ## How it works
 
 ```mermaid
