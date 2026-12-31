@@ -38,6 +38,8 @@ use windows::{
 
 /// Чего ждёт панель: 1 — один кадр прямо сейчас, 2 — все новые кадры, 4 — пока ничего. Закрыта — ноль.
 pub static PANEL: AtomicU8 = AtomicU8::new(0);
+/// То же для карточки уведомления: она из такого же стекла.
+pub static CARD: AtomicU8 = AtomicU8::new(0);
 /// Сколько кадров показал основной экран. Растёт, только пока его снимаем.
 pub static SHOWN: AtomicU32 = AtomicU32::new(0);
 /// Основной экран для панели: общий дескриптор текстуры, ширина, высота. None — экран сейчас не снимается.
@@ -305,15 +307,15 @@ unsafe fn next_picture(
     Ok(ring[ring.len() - 1].clone())
 }
 
-/// Снимает основной экран только для панели: она на нём, а в запись он не выбран.
-pub fn lens(main: String) {
-    while PANEL.load(Relaxed) != 0 {
-        let _ = unsafe { watch(&main) };
+/// Снимает основной экран только для стекла: панель или карточка на нём, а в запись он не выбран.
+pub fn lens(main: String, who: &AtomicU8) {
+    while who.load(Relaxed) != 0 {
+        let _ = unsafe { watch(&main, who) };
         sleep(Duration::from_millis(100));
     }
 }
 
-unsafe fn watch(main: &str) -> Result<()> {
+unsafe fn watch(main: &str, who: &AtomicU8) -> Result<()> {
     let recorded = || !idle() && TRACKS.lock().unwrap().iter().any(|t| t.screen == main);
     if recorded() {
         return Ok(());
@@ -322,9 +324,9 @@ unsafe fn watch(main: &str) -> Result<()> {
     let display = display.ok_or_else(|| Error::from(DXGI_ERROR_NOT_FOUND))?;
     let (device, context) = open_device(&display.adapter, D3D11_CREATE_DEVICE_VIDEO_SUPPORT)?;
     let mut screen = Screen::new(&device, &context, &display)?;
-    while PANEL.load(Relaxed) != 0 && !recorded() {
+    while who.load(Relaxed) != 0 && !recorded() {
         screen.refresh()?;
-        sleep(Duration::from_millis(if PANEL.load(Relaxed) & 2 != 0 { 16 } else { 50 }));
+        sleep(Duration::from_millis(if who.load(Relaxed) & 2 != 0 { 16 } else { 50 }));
     }
     Ok(())
 }
@@ -487,7 +489,7 @@ impl Screen {
     /// Забирает новый кадр экрана. Если ничего не изменилось, остаётся прошлый.
     unsafe fn refresh(&mut self) -> Result<()> {
         // Просьбу об одном кадре выполняем один раз.
-        let panel = if self.clean.is_some() { PANEL.fetch_and(!1, Relaxed) } else { 0 };
+        let panel = if self.clean.is_some() { PANEL.fetch_and(!1, Relaxed) | CARD.fetch_and(!1, Relaxed) } else { 0 };
         // Самого первого кадра ждём, чтобы запись не начиналась с черноты.
         let timeout = if std::mem::take(&mut self.fresh) { 500 } else { 0 };
         let (mut info, mut desktop) = (DXGI_OUTDUPL_FRAME_INFO::default(), None);

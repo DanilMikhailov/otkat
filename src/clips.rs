@@ -1,19 +1,27 @@
 //! Сохранённые ролики: список, выбор куска, переименование, удаление и уборка старых повторов.
 
 use crate::words::{everywhere, tr};
-use crate::{CONFIG, beep, clip::Saved, clock, cut::Movie, fail, files, folder, log, share, tell, toast::Kind};
+use crate::{
+    CONFIG, beep, chime,
+    clip::Saved,
+    clock,
+    cut::{Movie, Pick, Sound},
+    fail, files, folder, log, share, tell,
+    toast::Kind,
+};
 use std::{
     fs,
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::Command,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, atomic::Ordering::Relaxed},
     thread,
     time::{Duration, SystemTime},
 };
 use windows::{
     Win32::{
         Foundation::E_FAIL,
+        System::Com::{COINIT_MULTITHREADED, CoInitializeEx},
         UI::Shell::{FO_DELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_SILENT, SHFILEOPSTRUCTW, SHFileOperationW},
     },
     core::{Error, PCWSTR, Result},
@@ -35,6 +43,8 @@ pub struct Edit {
     pub end: f64,
     /// Какой кадр показывать.
     pub look: f64,
+    /// Какой звук взять.
+    pub sound: Sound,
 }
 
 /// Что сделать с открытым роликом.
@@ -50,6 +60,9 @@ pub enum Act {
     /// Выбрать кусок вокруг метки.
     Mark(f64),
     Cut,
+    Sound(Sound),
+    /// Послушать, что получится, или остановить.
+    Listen,
 }
 
 /// Ролики, начиная с нового. Порядок не меняется, пока список не прочтут заново.
@@ -94,11 +107,23 @@ pub fn open(i: usize) {
     *EDIT.lock().unwrap() = path.map(|path| {
         let movie = Movie::open(&path).inspect_err(|e| log(format!("{}: {e}", path.display()))).ok().map(Arc::new);
         let end = movie.as_ref().map_or(0.0, |m| m.seconds);
-        Edit { path, movie, start: 0.0, end, look: 0.0 }
+        let plain = Sound { pick: Pick::All, levels: vec![100], fade: 0 };
+        let sound = movie.as_ref().map_or(plain, |m| m.plain());
+        Edit { path, movie, start: 0.0, end, look: 0.0, sound }
     });
 }
 
 impl Edit {
+    /// Меняли ли звук.
+    pub fn tuned(&self) -> bool {
+        self.movie.as_ref().is_some_and(|m| m.plain() != self.sound)
+    }
+
+    /// Выбран ли ролик целиком.
+    pub fn whole(&self) -> bool {
+        self.start == 0.0 && self.movie.as_ref().is_some_and(|m| self.end >= m.seconds)
+    }
+
     fn set_start(&mut self, to: f64) {
         if let Some(movie) = &self.movie {
             // Кусок начнётся с ключевого кадра, его и показываем сразу, чтобы не обмануть.
@@ -135,14 +160,42 @@ pub fn act(what: Act) -> bool {
         Act::Shrink => {
             if let Some(m) = &edit.movie {
                 let path = edit.path.clone();
-                share::shrink(vec![Saved { path, size: m.size, fps: m.fps, seconds: m.seconds, sound: m.sound }], true);
+                if edit.tuned() {
+                    // Чат играет первую дорожку, поэтому сначала копия с нужным звуком, потом сжатие.
+                    let (movie, sound) = (m.clone(), edit.sound.clone());
+                    thread::spawn(move || {
+                        let copy = cut(&path, &movie, 0.0, movie.seconds, &sound, true);
+                        copy.into_iter().for_each(|copy| share::shrink(vec![copy], true));
+                    });
+                } else {
+                    let saved = Saved { path, size: m.size, fps: m.fps, seconds: m.seconds, sound: m.sound };
+                    share::shrink(vec![saved], true);
+                }
             }
         }
         Act::Cut => {
             if let Some(movie) = edit.movie.clone() {
                 let (path, start, end) = (edit.path.clone(), edit.start, edit.end);
+                let (sound, whole) = (edit.sound.clone(), edit.whole());
                 drop(guard);
-                thread::spawn(move || cut(&path, &movie, start, end));
+                thread::spawn(move || cut(&path, &movie, start, end, &sound, whole));
+            }
+        }
+        Act::Sound(sound) => edit.sound = sound,
+        Act::Listen if chime::LISTENING.load(Relaxed) => chime::hush(),
+        Act::Listen => {
+            if let Some(movie) = edit.movie.clone() {
+                let (path, start, sound) = (edit.path.clone(), edit.start, edit.sound.clone());
+                let end = edit.end.min(start + 10.0);
+                chime::LISTENING.store(true, Relaxed);
+                thread::spawn(move || {
+                    let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+                    match movie.listen(&path, start, end, &sound) {
+                        Ok(pcm) => chime::listen(&pcm),
+                        Err(e) => fail("Звук не проигрывается", e.to_string()),
+                    }
+                    chime::LISTENING.store(false, Relaxed);
+                });
             }
         }
         Act::Rename(name) => {
@@ -193,22 +246,39 @@ fn moved(old: &Path, new: Option<&PathBuf>) {
     }
 }
 
-fn cut(path: &Path, movie: &Movie, start: f64, end: f64) {
-    let name = format!("{} {}", path.file_stem().unwrap_or_default().to_string_lossy(), tr("фрагмент"));
+/// Сохраняет кусок с выбранным звуком. `whole` — это весь ролик, поменяли только звук.
+fn cut(path: &Path, movie: &Movie, start: f64, end: f64, sound: &Sound, whole: bool) -> Option<Saved> {
+    let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+    let name = format!(
+        "{} {}",
+        path.file_stem().unwrap_or_default().to_string_lossy(),
+        tr(if whole { "копия" } else { "фрагмент" })
+    );
     let to = files::free(path.parent().unwrap_or(path), &name);
-    let done = movie.cut(path, &to, start, end);
+    let done = movie.cut(path, &to, start, end, sound);
     beep(done.is_ok());
     match done {
         Ok(()) => {
             let seconds = end - movie.key(start);
             let about = format!("{}\n{}", to.file_name().unwrap().to_string_lossy(), clock(seconds as i64));
-            tell(Kind::Done, "Фрагмент сохранён", about, Some(to.clone()));
-            *files::LAST.lock().unwrap() =
-                vec![Saved { path: to, size: movie.size, fps: movie.fps, seconds, sound: movie.sound }];
+            let title = if whole { "Копия сохранена" } else { "Фрагмент сохранён" };
+            tell(Kind::Done, title, about, Some(to.clone()));
+            let sound = movie.sound && sound.pick != Pick::Mute;
+            let saved = Saved { path: to, size: movie.size, fps: movie.fps, seconds, sound };
+            *files::LAST.lock().unwrap() = vec![saved.clone()];
+            Some(saved)
         }
         Err(e) => {
             let _ = fs::remove_file(&to);
-            fail("Фрагмент не сохранился", e.to_string());
+            fail(
+                if whole {
+                    "Копия не сохранилась"
+                } else {
+                    "Фрагмент не сохранился"
+                },
+                e.to_string(),
+            );
+            None
         }
     }
 }
