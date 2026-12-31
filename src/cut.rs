@@ -2,7 +2,11 @@
 //! поэтому это быстро, а качество прежнее. Понимает файлы, которые сделал сам «Откат».
 // ponytail: начало куска — на ключевом кадре, они идут раз в две секунды. Точнее — только пересжать начало.
 
-use crate::mp4::{Kind, Mp4};
+use crate::{
+    blend::{Blend, Mixer},
+    clip::FRAME,
+    mp4::{Kind, Mp4},
+};
 use std::{
     fs::File,
     io::{Error, Read, Result, Seek, SeekFrom},
@@ -37,7 +41,34 @@ pub struct Movie {
     pub size: (u32, u32),
     pub fps: u32,
     pub sound: bool,
+    /// Названия дорожек звука по порядку.
+    pub voices: Vec<String>,
+    /// Звук такой, какой делает сам «Откат», и его можно свести заново: AAC, 48 кГц, стерео.
+    pub ours: bool,
 }
+
+/// Какой звук взять из ролика.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Sound {
+    pub pick: Pick,
+    /// Громкость в процентах: сначала общая, дальше у каждой дорожки своя, для своего микса.
+    pub levels: Vec<u32>,
+    /// Плавные края, десятые доли секунды.
+    pub fade: u32,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Pick {
+    All,
+    /// Одна дорожка, номер среди звуковых.
+    One(usize),
+    /// Дорожки порознь, каждая со своей громкостью, сведённые в одну. Первая не в счёт: в ней и так всё вместе.
+    Own,
+    Mute,
+}
+
+/// Дорожка нового ролика: название и из каких прежних она сводится, номер и громкость.
+type Voice = (String, Vec<(usize, f32)>);
 
 /// Содержимое всех блоков с таким именем.
 fn find<'a>(data: &'a [u8], name: &str) -> Vec<&'a [u8]> {
@@ -156,7 +187,67 @@ impl Movie {
         let (seconds, size) = (video.length(), video.size);
         let fps = (video.samples.len() as f64 / seconds.max(0.001)).round() as u32;
         let marks = dig(index, "udta/chpl").map_or(vec![], |data| marks(data).unwrap_or_default());
-        Some(Self { marks, seconds, size, fps: fps.max(1), sound: tracks.iter().any(|t| t.sound), tracks })
+        let sounds = || tracks.iter().filter(|t| t.sound);
+        let voices: Vec<_> = sounds().map(|t| t.name.clone()).collect();
+        let plain = |t: &Track| {
+            let channels = t.entry.get(24..26) == Some(&[0, 2]);
+            channels && t.scale == 48_000 && t.entry.get(4..8) == Some(b"mp4a") && !t.samples.is_empty()
+        };
+        let ours = !voices.is_empty() && sounds().all(plain);
+        Some(Self { marks, seconds, size, fps: fps.max(1), sound: !voices.is_empty(), voices, ours, tracks })
+    }
+
+    /// Звук как есть.
+    pub fn plain(&self) -> Sound {
+        Sound { pick: Pick::All, levels: vec![100; self.voices.len() + 1], fade: 0 }
+    }
+
+    /// Из чего сложатся дорожки нового ролика.
+    fn plan(&self, sound: &Sound) -> Vec<Voice> {
+        let tracks: Vec<_> = (0..self.tracks.len()).filter(|i| self.tracks[*i].sound).collect();
+        let level = |i: usize| sound.levels.get(i).map_or(1.0, |v| *v as f32 / 100.0);
+        let one = |n: usize| (self.voices[n].clone(), vec![(tracks[n], level(0))]);
+        match sound.pick {
+            Pick::All => (0..tracks.len()).map(one).collect(),
+            Pick::One(n) => tracks.get(n).map(|_| one(n)).into_iter().collect(),
+            Pick::Own => {
+                let parts = (1..tracks.len()).filter(|n| level(n + 1) > 0.0).map(|n| (tracks[n], level(n + 1)));
+                Some((self.voices[0].clone(), parts.collect::<Vec<_>>()))
+                    .filter(|v| !v.1.is_empty())
+                    .into_iter()
+                    .collect()
+            }
+            Pick::Mute => vec![],
+        }
+    }
+
+    /// Первый кадр дорожки, если начать с этого момента: он длится 21 мс, и расхождение на слух не заметить.
+    fn first(&self, track: usize, start: f64) -> usize {
+        let t = &self.tracks[track];
+        t.samples.partition_point(|s| (s.time as f64 + s.duration as f64 / 2.0) / t.scale as f64 <= start)
+    }
+
+    /// Сводит дорожки и для каждой возвращает, с какого кадра её читать.
+    unsafe fn mixer(&self, parts: &[(usize, f32)], fade: u32, start: f64, end: f64) -> Result<(Mixer, Vec<usize>)> {
+        let first: Vec<_> = parts.iter().map(|(track, _)| self.first(*track, start)).collect();
+        let inputs: Vec<_> = parts.iter().zip(&first).map(|((_, gain), n)| (*gain, *n > 0)).collect();
+        let mixer = Mixer::new(&inputs, fade as f64 / 10.0, end - start)?;
+        Ok((mixer, first.into_iter().map(|n| n.saturating_sub(1)).collect()))
+    }
+
+    /// Каким звук получится, чтобы послушать до сохранения.
+    pub fn listen(&self, from: &Path, start: f64, end: f64, sound: &Sound) -> Result<Vec<[i16; 2]>> {
+        let Some((_, parts)) = self.plan(sound).into_iter().next() else { return Ok(vec![]) };
+        let mut source = File::open(from)?;
+        let (mut mixer, next) = unsafe { self.mixer(&parts, sound.fade, start, end)? };
+        for (i, (track, _)) in parts.iter().enumerate() {
+            let t = &self.tracks[*track];
+            let wanted = |s: &&Sample| (s.time as f64) < end * t.scale as f64;
+            for s in t.samples.iter().skip(next[i]).take_while(wanted) {
+                unsafe { mixer.feed(i, &body(&mut source, s)?)? };
+            }
+        }
+        Ok(mixer.take(true))
     }
 
     /// Момент ключевого кадра не позже `seconds`: с него кусок и начнётся.
@@ -176,45 +267,73 @@ impl Movie {
     }
 
     /// Переписывает кусок в новый файл.
-    pub fn cut(&self, from: &Path, to: &Path, start: f64, end: f64) -> Result<()> {
+    pub fn cut(&self, from: &Path, to: &Path, start: f64, end: f64, sound: &Sound) -> Result<()> {
         let start = self.key(start);
         if end - start < 0.1 {
             return Err(Error::other("Кусок слишком короткий."));
         }
         let mut source = File::open(from)?;
-        let kinds = self.tracks.iter().map(|t| Kind::Ready {
+        let voices = self.plan(sound);
+        let kind = |t: &Track, name: &str| Kind::Ready {
             sound: t.sound,
-            name: t.name.clone(),
+            name: name.into(),
             size: t.size,
             scale: t.scale,
             entry: t.entry.clone(),
-        });
-        let mut mp4 = Mp4::new(File::create_new(to)?, kinds.collect())?;
-        mp4.marks = self.marks.iter().filter(|mark| (start..end).contains(*mark)).map(|mark| mark - start).collect();
-        // Звук берём с ближайшего своего кадра: он длится 21 мс, и расхождение на слух не заметить.
-        let first = |t: &Track| {
-            let middle = |s: &Sample| (s.time as f64 + s.duration as f64 / 2.0) / t.scale as f64;
-            t.samples.partition_point(|s| middle(s) <= start)
         };
-        let mut next: Vec<usize> = self.tracks.iter().map(first).collect();
+        // Что переписать как есть: номер дорожки там и тут и следующий кадр. И что свести заново.
+        let (mut kinds, mut copies, mut blends) = (vec![], vec![], vec![]);
+        for (i, t) in self.tracks.iter().enumerate().filter(|(_, t)| !t.sound) {
+            copies.push((i, kinds.len(), self.first(i, start)));
+            kinds.push(kind(t, &t.name));
+        }
+        for (name, parts) in &voices {
+            match parts[..] {
+                [(track, 1.0)] if sound.fade == 0 => copies.push((track, kinds.len(), self.first(track, start))),
+                _ => unsafe {
+                    let (mixer, next) = self.mixer(parts, sound.fade, start, end)?;
+                    blends.push((parts, kinds.len(), next, Blend::new(mixer)?));
+                },
+            }
+            kinds.push(kind(&self.tracks[parts[0].0], name));
+        }
+        let mut mp4 = Mp4::new(File::create_new(to)?, kinds)?;
+        mp4.marks = self.marks.iter().filter(|mark| (start..end).contains(*mark)).map(|mark| mark - start).collect();
         let mut until = start;
         while until < end {
             until = (until + 2.0).min(end);
-            for (i, track) in self.tracks.iter().enumerate() {
-                while let Some(s) = track.samples.get(next[i])
-                    && (s.time as f64) < until * track.scale as f64 - 0.5
-                {
-                    let mut data = vec![0; s.size as usize];
-                    source.seek(SeekFrom::Start(s.place))?;
-                    source.read_exact(&mut data)?;
-                    mp4.push(i, &data, s.duration, s.shift, s.key);
-                    next[i] += 1;
+            let ready = |track: usize, n: usize| {
+                let t = &self.tracks[track];
+                t.samples.get(n).filter(|s| (s.time as f64) < until * t.scale as f64 - 0.5)
+            };
+            for (track, new, next) in &mut copies {
+                while let Some(s) = ready(*track, *next) {
+                    mp4.push(*new, &body(&mut source, s)?, s.duration, s.shift, s.key);
+                    *next += 1;
+                }
+            }
+            for (parts, new, next, blend) in &mut blends {
+                for (i, (track, _)) in parts.iter().enumerate() {
+                    while let Some(s) = ready(*track, next[i]) {
+                        unsafe { blend.mixer.feed(i, &body(&mut source, s)?)? };
+                        next[i] += 1;
+                    }
+                }
+                for data in unsafe { blend.take(until >= end)? } {
+                    mp4.push(*new, &data, FRAME as u32, 0, true);
                 }
             }
             mp4.flush()?;
         }
         mp4.finish()
     }
+}
+
+fn body(source: &mut File, s: &Sample) -> Result<Vec<u8>> {
+    let mut data = vec![0; s.size as usize];
+    source.seek(SeekFrom::Start(s.place))?;
+    source.read_exact(&mut data)?;
+    Ok(data)
 }
 
 /// Метки лежат как главы: их показывают и другие плееры.
@@ -239,7 +358,7 @@ mod tests {
         let (whole, piece) = (name(1), name(2));
         let _ = fs::remove_file(&piece);
         let header = [&[0, 0, 0, 1, 0x67, 100, 0, 51, 7][..], &[0, 0, 0, 1, 0x68, 4]].concat();
-        let kinds = vec![Kind::Video(Codec::H264, (1920, 1080), header), Kind::Sound("Игра")];
+        let kinds = vec![Kind::Video(Codec::H264, (1920, 1080), header), Kind::Sound("Игра"), Kind::Sound("Микрофон")];
         let mut mp4 = Mp4::new(File::create(&whole).unwrap(), kinds).unwrap();
         // Десять секунд, 10 кадров в секунду, ключевой раз в две секунды.
         for n in 0..100u32 {
@@ -247,6 +366,7 @@ mod tests {
             mp4.push(0, &nal, TICKS as u32 / 10, 0, n % 20 == 0);
             for _ in 0..if n % 10 < 7 { 5 } else { 4 } {
                 mp4.push(1, &[n as u8, 1, 2], 1024, 0, true);
+                mp4.push(2, &[n as u8, 3], 1024, 0, true);
             }
             if n % 7 == 6 {
                 mp4.flush().unwrap();
@@ -262,7 +382,7 @@ mod tests {
         assert_eq!((movie.seconds, &movie.marks[..]), (10.0, &[1.0, 5.5][..]));
         assert_eq!((movie.key(5.9), movie.key(6.0), movie.key(-1.0), movie.key(99.0)), (4.0, 6.0, 0.0, 8.0));
         assert_eq!((movie.beside(4.0, 1), movie.beside(4.0, -1), movie.beside(8.0, 1)), (6.0, 2.0, 8.0));
-        movie.cut(&whole, &piece, 5.0, 7.5).unwrap();
+        movie.cut(&whole, &piece, 5.0, 7.5, &movie.plain()).unwrap();
         let cut = Movie::open(&piece).unwrap();
         assert_eq!((cut.seconds, &cut.marks[..], cut.tracks[0].samples[0].key), (3.5, &[1.5][..], true));
         assert!((cut.tracks[1].length() - 3.5).abs() < 0.03);
@@ -271,7 +391,17 @@ mod tests {
         assert_eq!(body(&cut.tracks[0].samples[0]), [0, 0, 0, 2, 0x65, 0x80 + 40]);
         assert_eq!(body(&cut.tracks[0].samples[34]), [0, 0, 0, 2, 0x41, 0x80 + 74]);
         assert_eq!(cut.tracks[0].entry, movie.tracks[0].entry);
-        assert!(movie.cut(&whole, &piece, 1.0, 2.0).is_err()); // чужой файл не затираем
+        assert!(movie.cut(&whole, &piece, 1.0, 2.0, &movie.plain()).is_err()); // чужой файл не затираем
+        // Одна дорожка, свой микс и без звука.
+        let pick = |pick| Sound { pick, ..movie.plain() };
+        assert_eq!((movie.ours, &movie.voices[..]), (true, &["Игра".to_string(), "Микрофон".into()][..]));
+        fs::remove_file(&piece).unwrap();
+        movie.cut(&whole, &piece, 0.0, 10.0, &pick(Pick::One(1))).unwrap();
+        let one = Movie::open(&piece).unwrap();
+        assert_eq!((one.tracks.len(), one.voices[0].as_str(), one.tracks[1].samples[0].size), (2, "Микрофон", 2));
+        assert_eq!(movie.plan(&pick(Pick::Mute)), []);
+        let own = Sound { pick: Pick::Own, levels: vec![100, 100, 150], fade: 0 };
+        assert_eq!(movie.plan(&own), [("Игра".to_string(), vec![(2, 1.5)])]);
         fs::write(&piece, &file[..file.len() / 2]).unwrap();
         assert!(Movie::open(&piece).is_err() && Movie::read(&[0; 40]).is_none());
         let _ = (fs::remove_file(whole), fs::remove_file(piece));

@@ -3,7 +3,7 @@
 
 use std::{
     f32::consts::TAU,
-    sync::atomic::{AtomicU32, Ordering::Relaxed},
+    sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed},
     thread,
 };
 use windows::{
@@ -49,23 +49,43 @@ pub fn play(tune: Tune) {
     }
 }
 
-/// Файл WAV целиком: 48 кГц, моно, 16 бит.
+/// Идёт ли прослушивание ролика.
+pub static LISTENING: AtomicBool = AtomicBool::new(false);
+
+/// Играет готовый стереозвук и ждёт, пока он кончится или его остановят.
+pub fn listen(sound: &[[i16; 2]]) {
+    let sound = file(2, sound.as_flattened());
+    let _ = unsafe { PlaySoundW(PCWSTR(sound.as_ptr() as _), None, SND_MEMORY | SND_SYNC | SND_NODEFAULT) };
+}
+
+pub fn hush() {
+    let _ = unsafe { PlaySoundW(PCWSTR::null(), None, Default::default()) };
+}
+
+/// Файл WAV целиком: 48 кГц, 16 бит.
+fn file(channels: u16, sound: &[i16]) -> Vec<u8> {
+    let size = sound.len() as u32 * 2;
+    let mut all = Vec::with_capacity(44 + size as usize);
+    all.extend(b"RIFF");
+    all.extend((36 + size).to_le_bytes());
+    all.extend(b"WAVEfmt ");
+    all.extend(16u32.to_le_bytes());
+    all.extend([1, channels].map(u16::to_le_bytes).as_flattened()); // PCM
+    all.extend([RATE, RATE * 2 * channels as u32].map(u32::to_le_bytes).as_flattened());
+    all.extend([2 * channels, 16].map(u16::to_le_bytes).as_flattened());
+    all.extend(b"data");
+    all.extend(size.to_le_bytes());
+    all.extend(sound.iter().flat_map(|v| v.to_le_bytes()));
+    all
+}
+
+/// Мелодия файлом WAV, моно.
 fn wave(tune: Tune, volume: f32) -> Vec<u8> {
     let notes = notes(tune);
     let long = notes.iter().map(|n| n.1 + n.2 * 6.0).fold(0.0, f32::max);
     let long = if tune == Tune::Start { START } else { long };
     let count = (long * RATE as f32) as u32;
-    let mut all = Vec::with_capacity(44 + count as usize * 2);
-    all.extend(b"RIFF");
-    all.extend((36 + count * 2).to_le_bytes());
-    all.extend(b"WAVEfmt ");
-    all.extend(16u32.to_le_bytes());
-    all.extend([1u16, 1].map(u16::to_le_bytes).as_flattened()); // PCM, один канал
-    all.extend([RATE, RATE * 2].map(u32::to_le_bytes).as_flattened());
-    all.extend([2u16, 16].map(u16::to_le_bytes).as_flattened());
-    all.extend(b"data");
-    all.extend((count * 2).to_le_bytes());
-    for i in 0..count {
+    let one = |i: u32| {
         let t = i as f32 / RATE as f32;
         let tone = |&(pitch, from, fade, loud): &(f32, f32, f32, f32)| {
             let t = t - from;
@@ -78,9 +98,9 @@ fn wave(tune: Tune, volume: f32) -> Vec<u8> {
         };
         let end = ((long - t) / 0.01).min(1.0); // и конец не щёлкает
         let v = notes.iter().map(tone).sum::<f32>() * 0.32 * volume * end;
-        all.extend(((v.clamp(-1.0, 1.0) * i16::MAX as f32) as i16).to_le_bytes());
-    }
-    all
+        (v.clamp(-1.0, 1.0) * i16::MAX as f32) as i16
+    };
+    file(1, &(0..count).map(one).collect::<Vec<_>>())
 }
 
 #[cfg(test)]

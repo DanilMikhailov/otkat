@@ -23,7 +23,7 @@ use windows::{
 };
 
 /// Отсчётов в одном кадре AAC.
-const FRAME: i64 = 1024;
+pub const FRAME: i64 = 1024;
 /// На сколько кадров заглядываем вперёд, чтобы узнать порядок их показа.
 const AHEAD: usize = 4;
 
@@ -175,7 +175,7 @@ fn silent(e: Error) -> Error {
 }
 
 /// Кодер AAC, который входит в Windows.
-unsafe fn aac() -> Result<IMFTransform> {
+pub unsafe fn aac() -> Result<IMFTransform> {
     let coder: IMFTransform = CoCreateInstance(&AACMFTEncoder, None, CLSCTX_INPROC_SERVER)?;
     coder.SetInputType(0, &audio_type(&MFAudioFormat_PCM, FORMAT.nAvgBytesPerSec)?, 0).map_err(at("SetInputType"))?;
     coder.SetOutputType(0, &audio_type(&MFAudioFormat_AAC, 24_000)?, 0).map_err(at("SetOutputType"))?; // 192 кбит/с
@@ -184,7 +184,7 @@ unsafe fn aac() -> Result<IMFTransform> {
     Ok(coder)
 }
 
-unsafe fn audio_type(subtype: &GUID, bytes_per_second: u32) -> Result<IMFMediaType> {
+pub unsafe fn audio_type(subtype: &GUID, bytes_per_second: u32) -> Result<IMFMediaType> {
     let t = MFCreateMediaType()?;
     t.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio)?;
     t.SetGUID(&MF_MT_SUBTYPE, subtype)?;

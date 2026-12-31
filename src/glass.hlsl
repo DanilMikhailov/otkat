@@ -15,6 +15,7 @@ cbuffer Frame : register(b0)
     float2 light;     // направление на источник света
     float shown;      // 0…1, панель появляется
     float day;        // 0 — тёмное стекло и белые буквы, 1 — светлое и тёмные
+    float4 form;      // скругление панели в точках и во сколько раз её кромка уже обычной
     // По три строки на каплю: (центр, полуразмеры), (нажатие, ширина кромки, осветление, увеличение), (радиус углов).
     float4 drop[48];
 };
@@ -145,7 +146,7 @@ float gleam(float t, float2 out_way)
 
 // --- панель ------------------------------------------------------------------------------------
 
-static const float RADIUS = 38, POWER = 2.5;
+static const float POWER = 2.5;
 
 // Матовое стекло плоское: не преломляет и не бликует, а только рассеивает.
 float3 frosted(float2 at, float t)
@@ -169,11 +170,11 @@ float3 frosted(float2 at, float t)
 float4 slab(float4 at : SV_Position) : SV_Target
 {
     float2 p = (at.xy - panel.xy) / lerp(0.94, 1, shown);
-    float radius = RADIUS * unit;
+    float radius = form.x * unit, k = form.y * unit;
     float d = edge(p, panel.zw, radius, POWER);
     float cover = saturate(0.5 - d);
 
-    float below = max(edge(p - float2(0, 9 * unit), panel.zw - 5 * unit, radius, POWER), 0) / (17 * unit);
+    float below = max(edge(p - float2(0, 9 * k), panel.zw - 5 * k, radius, POWER), 0) / (17 * k);
     float shade = 0.34 * exp(-below * below);
 
     float3 c = 0;
@@ -182,17 +183,17 @@ float4 slab(float4 at : SV_Position) : SV_Target
         float t = max(-d, 0);
         float2 out_way = outward(p, panel.zw, radius, POWER);
         float3 n = spread(max(index, 1.0));
-        float frost = smoothstep(6 * unit, 32 * unit, t);
+        float frost = smoothstep(6 * k, 32 * k, t);
         float2 dome = (at.xy - panel.xy) * 0.14 * (n.g - 1); // вся панель чуть выпуклая и потому увеличивает
         [unroll]
         for (int i = 0; i < 3; i++)
         {
-            float2 q = at.xy - dome - out_way * bend(t, 50 * unit, 105 * unit, n[i]);
+            float2 q = at.xy - dome - out_way * bend(t, 50 * k, 105 * k, n[i]);
             float3 clear = behind(q);
             float3 milky = second.SampleLevel(soft, q / window, 0).rgb;
             c[i] = lerp(clear, milky, 0.1 + 0.9 * frost)[i];
         }
-        float inside = smoothstep(0, 30 * unit, t); // надписи начинаются ровно там, где стекло уже спокойное
+        float inside = smoothstep(0, 30 * k, t); // надписи начинаются ровно там, где стекло уже спокойное
         float3 dark = calm(c, lerp(0.42, 0.10, inside)) + 0.03;
         float3 bright = milk(c, 0.32 * inside, 0.2 * inside) * (1 - 0.3 * exp(-t / (4 * unit)));
         c = lerp(dark, bright, day);
