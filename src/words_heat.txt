@@ -70,3 +70,25 @@ LibreHardwareMonitor: их «Откат» тоже поймёт.|LibreHardwareMo
 Файл скачан браузером, поэтому Windows|The file came from a browser, so Windows|Die Datei kam über den Browser, deshalb|El archivo vino del navegador y por eso|Le fichier vient du navigateur, Windows|文件由浏览器下载，
 показывает окно SmartScreen.|shows the SmartScreen window.|zeigt Windows das SmartScreen-Fenster.|Windows muestra la ventana SmartScreen.|affiche donc la fenêtre SmartScreen.|因此 Windows 会显示 SmartScreen 窗口。
 Предупреждение не убралось|The warning could not be removed|Warnung nicht entfernt|No se pudo quitar el aviso|Avertissement toujours actif|无法移除警告
+Установка|Installation|Installation|Instalación|Installation|安装
+Установить на компьютер|Install on this PC|Auf diesem PC installieren|Instalar en este PC|Installer sur ce PC|安装到这台电脑
+«Откат» переедет в свою папку и появится|Otkat moves to its own folder and appears|Otkat zieht in einen eigenen Ordner und steht|Otkat pasará a su propia carpeta y aparecerá|Otkat s’installe dans son dossier et apparaît|Otkat 将移至专用文件夹，
+в меню «Пуск». Настройки сохранятся.|in the Start menu. Your settings are kept.|dann im Startmenü. Einstellungen bleiben.|en el menú Inicio. Se conservan los ajustes.|dans le menu Démarrer. Réglages conservés.|并加入“开始”菜单，设置会保留。
+Точный FPS|Exact FPS|Genaue FPS|FPS exactos|FPS exacts|精确 FPS
+Температура процессора|Processor temperature|Prozessortemperatur|Temperatura del procesador|Température du processeur|处理器温度
+Для температуры ставится драйвер PawnIO,|Temperature needs the PawnIO driver,|Die Temperatur braucht den Treiber PawnIO,|La temperatura necesita el controlador PawnIO|La température demande le pilote PawnIO,|读取温度需安装 PawnIO 驱动，
+античит игры может быть против него.|which a game’s anti-cheat may refuse.|den ein Anti-Cheat ablehnen kann.|y el antitrampas puede rechazarlo.|qu’un anti-triche peut refuser.|游戏反作弊可能不允许。
+Windows один раз спросит права администратора.|Windows asks for administrator rights once.|Windows fragt einmal nach Administratorrechten.|Windows pedirá permiso de administrador una vez.|Windows demandera une fois les droits d’admin.|Windows 会请求一次管理员权限。
+Откажете — FPS будет приблизительным.|If you refuse, FPS is approximate.|Ohne sie sind die FPS nur ungefähr.|Si te niegas, los FPS serán aproximados.|Sans eux, les FPS sont approximatifs.|若拒绝，FPS 将为近似值。
+Установить|Install|Installieren|Instalar|Installer|安装
+Не устанавливать|Don’t install|Nicht installieren|No instalar|Ne pas installer|不安装
+«Откат» установлен|Otkat is installed|Otkat ist installiert|Otkat está instalado|Otkat est installé|Otkat 已安装
+Он есть в меню «Пуск» и в «Установленных приложениях».|Find it in the Start menu and in Installed apps.|Sie finden es im Startmenü und unter „Installierte Apps“.|Está en el menú Inicio y en «Aplicaciones instaladas».|Il est dans le menu Démarrer et dans « Applications installées ».|可在“开始”菜单和“已安装的应用”中找到。
+Температура процессора появится через пару секунд.|Processor temperature will appear in a few seconds.|Die Prozessortemperatur erscheint in wenigen Sekunden.|La temperatura del procesador aparecerá en unos segundos.|La température du processeur apparaîtra dans quelques secondes.|处理器温度将在几秒后显示。
+Чтобы FPS стал точным, выйдите из Windows и войдите снова.|For exact FPS, sign out of Windows and sign in again.|Für genaue FPS melden Sie sich bei Windows ab und wieder an.|Para FPS exactos, cierra sesión en Windows y vuelve a entrar.|Pour des FPS exacts, fermez la session Windows puis rouvrez-la.|要获得精确 FPS，请注销 Windows 后重新登录。
+Без разрешения FPS приблизительный. Дать его можно в разделе «Мониторинг».|Without permission FPS is approximate. You can allow it later under Overlay.|Ohne Erlaubnis sind die FPS ungefähr. Sie können sie später unter „Overlay“ erteilen.|Sin permiso, los FPS son aproximados. Puedes darlo después en «Monitor».|Sans autorisation, les FPS sont approximatifs. Vous pourrez l’accorder plus tard dans « Moniteur ».|未授权时 FPS 为近似值，可稍后在“性能监控”中授权。
+Разрешение не выдано|Permission wasn’t granted|Erlaubnis nicht erteilt|No se concedió el permiso|Autorisation non accordée|未获得授权
+Установить не получилось|Couldn’t install|Installation fehlgeschlagen|No se pudo instalar|Échec de l’installation|安装失败
+Установка прошла не полностью|The installation is incomplete|Installation unvollständig|La instalación quedó incompleta|Installation incomplète|安装未完成
+Программа ещё работает. Выйдите из неё и удалите снова.|Otkat is still running. Exit it and uninstall again.|Otkat läuft noch. Beenden Sie es und deinstallieren Sie erneut.|Otkat sigue abierto. Ciérralo y desinstálalo de nuevo.|Otkat est encore ouvert. Quittez-le puis désinstallez à nouveau.|Otkat 仍在运行，请退出后重新卸载。
+«Откат» удалён. Ролики остались на месте.|Otkat has been removed. Your clips are still there.|Otkat wurde entfernt. Ihre Clips sind noch da.|Otkat se ha eliminado. Tus clips siguen en su sitio.|Otkat a été supprimé. Vos clips sont toujours là.|Otkat 已删除，视频仍保留。

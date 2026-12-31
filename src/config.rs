@@ -158,6 +158,8 @@ pub struct Config {
     pub chime: u32,
     /// Переспрашивать перед выходом.
     pub ask_exit: bool,
+    /// Предлагать установку, если программу запустили не из её папки.
+    pub ask_install: bool,
     /// При скольких градусах видеокарты, процессора и накопителя предупреждать. Ноль — никогда.
     pub heat: u32,
     pub heat_cpu: u32,
@@ -233,6 +235,7 @@ impl Default for Config {
             notices: 1,
             chime: 60,
             ask_exit: true,
+            ask_install: true,
             heat: 90,
             heat_cpu: 95,
             heat_ssd: 0,
@@ -274,6 +277,7 @@ impl Config {
                 "notices" => c.notices = num(c.notices, 0, 2),
                 "chime" => c.chime = num(c.chime, 0, 100),
                 "ask_exit" => c.ask_exit = flag(c.ask_exit),
+                "ask_install" => c.ask_install = flag(c.ask_install),
                 "heat" => c.heat = num(c.heat, 0, 120),
                 "heat_cpu" => c.heat_cpu = num(c.heat_cpu, 0, 120),
                 "heat_ssd" => c.heat_ssd = num(c.heat_ssd, 0, 120),
@@ -444,6 +448,8 @@ impl fmt::Display for Config {
              chime = {}\r\n\
              ; 1 - переспрашивать перед выходом.\r\n\
              ask_exit = {}\r\n\
+             ; Предлагать установку на компьютер при запуске: 1 - да, 0 - нет.\r\n\
+             ask_install = {}\r\n\
              ; Сколько последних секунд сохранять. Память: seconds * mbps / 8 мегабайт.\r\n\
              seconds = {}\r\n\
              fps = {}\r\n\
@@ -549,6 +555,7 @@ impl fmt::Display for Config {
             self.notices,
             self.chime,
             self.ask_exit as u8,
+            self.ask_install as u8,
             self.seconds,
             self.fps,
             self.mbps,
@@ -698,6 +705,7 @@ mod tests {
             notices: 2,
             chime: 35,
             ask_exit: false,
+            ask_install: false,
             heat: 85,
             split: true,
             channels: 2,
