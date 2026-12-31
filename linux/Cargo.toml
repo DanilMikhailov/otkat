@@ -1,6 +1,6 @@
 [package]
 name = "otkat-linux"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Мгновенные повторы и запись экрана для Linux"
 
@@ -9,17 +9,17 @@ name = "otkat"
 path = "src/main.rs"
 
 [dependencies]
+ab_glyph = "0.2"
 futures-util = { version = "0.3", default-features = false }
 ksni = { version = "0.4", features = ["blocking"] }
 libc = "0.2"
-tokio = { version = "1", features = ["macros", "rt", "sync"] }
-x11rb = "0.14"
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+x11rb = { version = "0.14", features = ["randr", "resource_manager", "shape"] }
 zbus = { version = "6", default-features = false, features = ["comms", "tokio"] }
 
 [profile.release]
 lto = true
 codegen-units = 1
-panic = "abort"
 strip = true
 
 [workspace]
