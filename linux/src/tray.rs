@@ -1,7 +1,7 @@
 //! Значок у часов и его меню: здесь все настройки.
 
 use crate::{
-    Event,
+    Event, LOOK,
     config::{CODECS, Config},
     desk,
     words::{LANGS, tr},
@@ -12,8 +12,6 @@ use ksni::{
 };
 use std::sync::mpsc::Sender;
 
-type Named = Vec<(String, String)>;
-
 pub struct Tray {
     pub config: Config,
     /// Работает ли съёмка и идёт ли обычная запись.
@@ -21,8 +19,6 @@ pub struct Tray {
     pub recording: bool,
     /// Найден ли GPU Screen Recorder.
     pub ready: bool,
-    pub screens: Named,
-    pub sounds: Named,
     pub tell: Sender<Event>,
 }
 
@@ -64,10 +60,13 @@ impl Tray {
 }
 
 impl ksni::Tray for Tray {
-    const MENU_ON_ACTIVATE: bool = true;
-
     fn id(&self) -> String {
         "otkat".into()
+    }
+
+    /// Щелчок по значку открывает панель, правая кнопка — меню.
+    fn activate(&mut self, _: i32, _: i32, _: Option<String>) {
+        let _ = self.tell.send(Event::Panel);
     }
 
     fn title(&self) -> String {
@@ -100,6 +99,7 @@ impl ksni::Tray for Tray {
         all.extend([
             button(keyed("Сохранить повтор", &c.hotkey), self.live && c.seconds > 0, Event::Save),
             button(keyed(record, &c.record), self.ready, Event::Record),
+            button(keyed("Открыть панель", &c.panel), true, Event::Panel),
             button(tr("Открыть папку"), true, Event::Folder),
             MenuItem::Separator,
         ]);
@@ -117,21 +117,10 @@ impl ksni::Tray for Tray {
         all.push(self.choice("Качество", quality.into(), c.mbps, |c, v| c.mbps = v));
         let codecs = CODECS.map(|v| (v.to_string(), v.to_uppercase()));
         all.push(self.choice("Видеокодек", codecs.into(), c.codec.clone(), |c, v| c.codec = v));
-        let mut screens = vec![("auto".into(), tr("сам")), ("portal".into(), tr("выбрать в окне системы"))];
-        screens.extend(self.screens.iter().map(|(name, size)| (name.clone(), format!("{name}, {size}"))));
-        all.push(self.choice("Экран", screens, c.screen.clone(), |c, v| c.screen = v));
-
-        let mut devices = vec![(String::new(), tr("нет")), ("default".into(), tr("как в системе"))];
-        devices.extend(self.sounds.iter().cloned());
-        // Звук колонок система отдаёт под именем вывода с хвостом .monitor, остальное — микрофоны.
-        let split = |out: bool| {
-            let fits = |(name, _): &&(String, String)| {
-                name.is_empty() || name == "default" || name.ends_with(".monitor") == out
-            };
-            devices.iter().filter(fits).cloned().collect::<Vec<_>>()
-        };
-        all.push(self.choice("Звук", split(true), c.sound.clone(), |c, v| c.sound = v));
-        all.push(self.choice("Микрофон", split(false), c.mic.clone(), |c, v| c.mic = v));
+        let look = LOOK.lock().unwrap().clone();
+        all.push(self.choice("Экран", look.targets(), c.screen.clone(), |c, v| c.screen = v));
+        all.push(self.choice("Звук", look.devices(true), c.sound.clone(), |c, v| c.sound = v));
+        all.push(self.choice("Микрофон", look.devices(false), c.mic.clone(), |c, v| c.mic = v));
         all.push(self.flag("Отдельные дорожки", c.split, |c| c.split ^= true));
         all.push(MenuItem::Separator);
         all.push(self.flag("Уведомления", c.notify, |c| c.notify ^= true));
