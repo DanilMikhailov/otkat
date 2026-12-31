@@ -22,7 +22,7 @@ use crate::{
 };
 use std::{
     mem::{replace, size_of},
-    sync::atomic::Ordering::Relaxed,
+    sync::{Mutex, atomic::Ordering::Relaxed},
     thread,
 };
 use windows::{
@@ -42,7 +42,7 @@ use windows::{
 
 mod chart;
 mod glass;
-use glass::*;
+pub(crate) use glass::*;
 
 // Размеры макета в точках; одна точка — это пиксель при масштабе экрана 100 %.
 const MARGIN: f32 = 36.0; // место вокруг панели под тень
@@ -130,22 +130,24 @@ impl Bead {
 }
 
 /// Сколько капель помещается в кадр, столько же в glass.hlsl.
-const DROPS: usize = 16;
+pub(crate) const DROPS: usize = 16;
 
 /// Всё, что шейдер узнаёт о кадре. Раскладка совпадает с cbuffer Frame в glass.hlsl.
 #[repr(C)]
 #[derive(Clone, Copy)]
-struct Frame {
-    window: [f32; 2],
-    origin: [f32; 2],
-    screen: [f32; 2],
-    unit: f32,
-    index: f32,
-    panel: [f32; 4],
-    light: [f32; 2],
-    shown: f32,
-    day: f32,
-    drops: [[[f32; 4]; 3]; DROPS],
+pub(crate) struct Frame {
+    pub(crate) window: [f32; 2],
+    pub(crate) origin: [f32; 2],
+    pub(crate) screen: [f32; 2],
+    pub(crate) unit: f32,
+    pub(crate) index: f32,
+    pub(crate) panel: [f32; 4],
+    pub(crate) light: [f32; 2],
+    pub(crate) shown: f32,
+    pub(crate) day: f32,
+    /// Скругление панели в точках и во сколько раз её кромка уже обычной.
+    pub(crate) form: [f32; 4],
+    pub(crate) drops: [[[f32; 4]; 3]; DROPS],
 }
 
 pub struct Panel {
@@ -237,9 +239,9 @@ impl Panel {
         let live = windows_build() >= 19041 && SetWindowDisplayAffinity(window, WDA_EXCLUDEFROMCAPTURE).is_ok();
         PANEL.store(if live { 3 } else { 1 }, Relaxed);
         let under = main.clone();
-        thread::spawn(|| video::lens(under));
+        thread::spawn(|| video::lens(under, &PANEL));
 
-        let graphics = Graphics::new(window, size, unit, &home.adapter).inspect_err(|_| {
+        let graphics = Graphics::new(window, size, unit, MARGIN, &home.adapter).inspect_err(|_| {
             PANEL.store(0, Relaxed);
             let _ = DestroyWindow(window);
         })?;
@@ -315,7 +317,7 @@ impl Panel {
         self.stale |= replace(&mut self.exact, exact) != exact;
         // Показания датчиков меняются раз в секунду, громкость — всё время.
         let every = match self.page {
-            Page::Volts | Page::Temps | Page::More => SEC,
+            Page::Volts | Page::Temps | Page::More | Page::Clip(_) => SEC,
             Page::Tune(..) => SEC / 10,
             _ => i64::MAX,
         };
@@ -561,6 +563,7 @@ impl Panel {
             light: [self.light.cos(), self.light.sin()],
             shown,
             day: self.day,
+            form: [38.0, 1.0, 0.0, 0.0],
             drops,
         }
     }
