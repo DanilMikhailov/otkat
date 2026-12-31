@@ -6,6 +6,7 @@
 mod amd;
 mod audio;
 mod autostart;
+mod blend;
 mod canvas;
 mod chime;
 mod clip;

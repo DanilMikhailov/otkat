@@ -1,29 +1,34 @@
 //! Своё уведомление: карточка выезжает из правого верхнего угла экрана с игрой и уезжает обратно.
-//! В ролики она не попадает, мышь к игре пропускает. Пока показывать нечего, от неё не остаётся ни окна, ни потока.
+//! Она из того же стекла, что и панель: выкатывается каплей и растекается. В ролики не попадает, мышь к игре пропускает. Пока показывать нечего, от неё не остаётся ни окна, ни потока.
 
 use crate::{
-    NOTE,
-    canvas::{Canvas, Hold, LEADING, RED, Rect, composed, stay_on_top},
+    CONFIG, NOTE,
+    canvas::{LEADING, Rect, stay_on_top},
     game,
     icon::{self, Icon},
     log,
     monitor::GHOST,
+    names,
+    panel::{DROPS, Frame, Graphics},
     ring::SEC,
-    video::{displays, now, open_device},
-    view,
+    video::{self, BACKDROP, CARD, displays, now},
+    view, windows_build,
     words::tr,
 };
 use std::{
     path::PathBuf,
     process::Command,
-    sync::{Mutex, atomic::AtomicU32},
+    sync::{
+        Mutex,
+        atomic::{AtomicU32, Ordering::Relaxed},
+    },
     thread,
+    time::Duration,
 };
 use windows::{
     Win32::{
         Foundation::*,
         Graphics::{
-            Direct3D11::D3D11_CREATE_DEVICE_FLAG,
             DirectWrite::*,
             Dxgi::*,
             Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromWindow},
@@ -63,11 +68,13 @@ const TALLEST: f32 = 240.0;
 /// Отступ карточки от края экрана и место вокруг неё под тень. Сверху больше: там кнопки развёрнутых окон.
 const GAP: f32 = 22.0;
 const TOP: f32 = 52.0;
-const PAD: f32 = 16.0;
-const BAR: f32 = 5.0;
-const THUMB: (f32, f32) = (92.0, 52.0);
-const WHITE: [f32; 3] = [1.0; 3];
-const SMOKE: [f32; 3] = [0.055, 0.05, 0.085];
+const PAD: f32 = 24.0;
+/// Скругление. Кромка стекла во столько же раз уже, чем у панели, во сколько скругление меньше.
+const RADIUS: f32 = 26.0;
+const THUMB: (f32, f32) = (96.0, 54.0);
+/// Где середина значка и где начинается текст.
+const SIGN: f32 = 41.0;
+const TEXT: f32 = 74.0;
 
 /// Ставит карточку в очередь.
 pub fn show(kind: Kind, title: &str, text: String, file: Option<PathBuf>) {
@@ -95,13 +102,15 @@ pub fn show(kind: Kind, title: &str, text: String, file: Option<PathBuf>) {
 }
 
 impl Card {
-    fn color(&self) -> [f32; 3] {
-        match self.kind {
-            Kind::Done => [0.36, 0.89, 0.62],
-            Kind::Record => RED,
-            Kind::Bad => [1.0, 0.7, 0.25],
-            Kind::Busy | Kind::Info => [0.45, 0.78, 1.0],
-        }
+    /// Цвет значка. На светлом стекле он темнее, иначе его не разглядеть.
+    fn color(&self, day: f32) -> [f32; 3] {
+        let color = match self.kind {
+            Kind::Done => [0.45, 0.95, 0.68],
+            Kind::Record => [1.0, 0.33, 0.28],
+            Kind::Bad => [1.0, 0.75, 0.32],
+            Kind::Busy | Kind::Info => [0.55, 0.83, 1.0],
+        };
+        color.map(|v| v * (1.0 - if self.kind == Kind::Record { 0.2 } else { 0.5 } * day))
     }
 
     /// Сколько секунд показывать. Длинное читают дольше.
@@ -117,20 +126,27 @@ impl Card {
 struct Window {
     window: HWND,
     unit: f32,
-    canvas: Canvas,
+    origin: (i32, i32),
+    /// Показатель преломления или, у матового стекла, минус плотность: как у панели.
+    index: f32,
+    /// Видно ли под стеклом экран.
+    glass: bool,
+    /// Светлое ли стекло: 0…1, меняется плавно.
+    day: f32,
+    bright: bool,
     fonts: [IDWriteTextFormat; 2],
-    swapchain: IDXGISwapChain1,
-    _hold: Hold,
+    graphics: Graphics,
 }
 
 impl Drop for Window {
     fn drop(&mut self) {
+        CARD.store(0, Relaxed);
         let _ = unsafe { DestroyWindow(self.window) };
     }
 }
 
 unsafe fn run() -> Result<()> {
-    let window = Window::open()?;
+    let mut window = Window::open()?;
     let mut moving = BOOL(1);
     let _ = SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, Some(&raw mut moving as _), Default::default());
     let seconds = |from: i64| (now() - from) as f32 / SEC as f32;
@@ -203,15 +219,19 @@ impl Window {
         let mut dpi = 96;
         let _ = GetDpiForMonitor(screen, MDT_EFFECTIVE_DPI, &mut dpi, &mut 0);
         let unit = dpi as f32 / 96.0;
-        // Правый край окна совпадает с краем экрана: карточка выезжает из-за него.
+        // Правый край окна совпадает с краем экрана: карточка выкатывается из-за него.
         let size = [WIDTH + GAP + PAD, TALLEST + TOP + PAD].map(|v| (v * unit).ceil() as u32);
+        let origin = (info.rcMonitor.right - size[0] as i32, info.rcMonitor.top);
+        let displays = displays()?;
+        let main = names(&displays).1;
+        let home = displays.iter().find(|d| d.name == main).ok_or_else(|| Error::from(DXGI_ERROR_NOT_FOUND))?;
         let window = CreateWindowExW(
             WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_NOREDIRECTIONBITMAP | GHOST,
             w!("STATIC"),
             &HSTRING::from(tr("Откат")),
             WS_POPUP,
-            info.rcMonitor.right - size[0] as i32,
-            info.rcMonitor.top,
+            origin.0,
+            origin.1,
             size[0] as i32,
             size[1] as i32,
             None,
@@ -219,23 +239,41 @@ impl Window {
             None,
             None,
         )?;
+        SetWindowLongPtrW(window, GWLP_WNDPROC, procedure as *const () as isize);
+        let hidden = SetWindowDisplayAffinity(window, WDA_EXCLUDEFROMCAPTURE).is_ok();
+        // Картинка под стеклом есть только у основного экрана. На другом стекло лежит на спокойном фоне.
+        let glass = info.rcMonitor.left == 0 && info.rcMonitor.top == 0;
+        if glass {
+            // Если карточка сама попала бы в снимок экрана, хватит одного кадра до неё, см. Panel::open.
+            CARD.store(if hidden && windows_build() >= 19041 { 3 } else { 1 }, Relaxed);
+            thread::spawn(|| video::lens(main, &CARD));
+        }
         let dress = || {
-            SetWindowLongPtrW(window, GWLP_WNDPROC, procedure as *const () as isize);
             SetLayeredWindowAttributes(window, COLORREF(0), 255, LWA_ALPHA)?;
-            let _ = SetWindowDisplayAffinity(window, WDA_EXCLUDEFROMCAPTURE);
-            let display = displays()?.into_iter().next().ok_or_else(|| Error::from(DXGI_ERROR_NOT_FOUND))?;
-            let (device, _) = open_device(&display.adapter, D3D11_CREATE_DEVICE_FLAG(0))?;
-            let (swapchain, hold) = composed(window, &device, size)?;
-            let canvas = Canvas::new(&swapchain.GetBuffer::<IDXGISurface>(0)?, unit, 0.0)?;
+            let graphics = Graphics::new(window, size, unit, 0.0, &home.adapter)?;
+            let canvas = &graphics.canvas;
             let fonts =
-                [canvas.font(DWRITE_FONT_WEIGHT_SEMI_BOLD, 15.0)?, canvas.font(DWRITE_FONT_WEIGHT_NORMAL, 12.5)?];
+                [canvas.font(DWRITE_FONT_WEIGHT_SEMI_BOLD, 15.5)?, canvas.font(DWRITE_FONT_WEIGHT_NORMAL, 12.5)?];
             fonts[1].SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP)?;
             fonts[1].SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR)?;
-            Result::Ok((swapchain, hold, canvas, fonts))
+            Result::Ok((graphics, fonts))
         };
-        let (swapchain, _hold, canvas, fonts) = dress().inspect_err(|_| drop(DestroyWindow(window)))?;
+        let (graphics, fonts) = dress().inspect_err(|_| {
+            CARD.store(0, Relaxed);
+            let _ = DestroyWindow(window);
+        })?;
+        for _ in 0..15 {
+            if !glass || CARD.load(Relaxed) & 1 == 0 && BACKDROP.lock().unwrap().is_some() {
+                break;
+            }
+            thread::sleep(Duration::from_millis(10)); // первый кадр экрана вот-вот придёт
+        }
         let _ = ShowWindow(window, SW_SHOWNOACTIVATE);
-        Ok(Self { window, unit, canvas, fonts, swapchain, _hold })
+        let index = {
+            let c = CONFIG.lock().unwrap();
+            if c.matte { c.frost as f32 / -100.0 } else { c.refraction }
+        };
+        Ok(Self { window, unit, origin, index, glass, day: 0.0, bright: false, fonts, graphics })
     }
 
     /// Пропускает мышь к тому, что под окном, пока курсор не на самой карточке. В игре пропускает всегда.
@@ -251,124 +289,134 @@ impl Window {
         }
     }
 
-    /// Где лежит текст, если карточка стоит на месте.
-    fn column(card: &Card) -> (f32, f32) {
-        let picture = if card.file.is_some() { THUMB.0 + 12.0 } else { 0.0 };
-        (BAR + 60.0, WIDTH - BAR - 60.0 - 14.0 - picture)
+    /// Сколько места под текст.
+    fn wide(card: &Card) -> f32 {
+        WIDTH - TEXT - 18.0 - if card.file.is_some() { THUMB.0 + 10.0 } else { 0.0 }
     }
 
     unsafe fn height(&self, card: &Card) -> Result<f32> {
-        let text = self.canvas.tall(&tr(&card.text), &self.fonts[1], Self::column(card).1)?;
-        Ok((42.0 + text + 14.0).clamp(78.0, TALLEST))
+        let text = self.graphics.canvas.tall(&tr(&card.text), &self.fonts[1], Self::wide(card))?;
+        Ok((44.0 + text + 22.0).clamp(84.0, TALLEST))
     }
 
     /// `t` — сколько секунд показана эта карточка, `open` — насколько выехала, `gone` — насколько уехала.
-    unsafe fn draw(&self, card: &Card, t: f32, open: f32, gone: f32, height: f32, moving: bool) -> Result<()> {
-        let (c, color) = (&self.canvas, card.color());
+    unsafe fn draw(&mut self, card: &Card, t: f32, open: f32, gone: f32, height: f32, moving: bool) -> Result<()> {
+        // Из-за края выкатывается круглая капля и растекается в карточку. Уходит так же.
+        let shown = (open - gone * 1.15).max(0.0);
+        let w = (height + (WIDTH - height) * ((shown - 0.3) / 0.7).max(0.0)).min(WIDTH + 10.0);
+        let slide = (1.0 - (shown / 0.3).min(1.0)) * (height + GAP + 20.0);
+        let body = Rect { x: PAD + WIDTH + slide - w, y: TOP, w, h: height };
+
+        // Порог с запасом, как у панели, чтобы стекло не мигало на пёстрой картинке.
+        let brightness = self.graphics.brightness()?;
+        self.bright = self.glass && brightness > if self.bright { 0.45 } else { 0.58 };
+        let day = self.bright as u8 as f32;
+        self.day = if t < 0.3 { day } else { self.day + (day - self.day) * 0.15 };
+        let ink = [0.06, 0.06, 0.09].map(|dark| 1.0 + (dark - 1.0) * self.day);
+        let color = card.color(self.day);
+
+        let c = &self.graphics.canvas;
         c.target.BeginDraw();
         c.target.Clear(None);
-        // Сначала из-за края выходит цветная полоса, потом из неё раскрывается сама карточка. Уходит так же.
-        let shown = (open - gone * 1.15).max(0.0);
-        let w = BAR + (WIDTH - BAR) * ((shown - 0.12) / 0.88).max(0.0);
-        let slide = (1.0 - (shown / 0.12).min(1.0)) * (GAP + BAR);
-        let right = PAD + WIDTH + slide;
-        let body = Rect { x: right - w, y: TOP, w, h: height };
-        for (grow, alpha) in [(7.0, 0.05), (4.0, 0.08), (2.0, 0.1)] {
-            let r = Rect { x: body.x - grow, y: body.y - grow + 3.0, w: body.w + 2.0 * grow, h: body.h + 2.0 * grow };
-            c.block(r, 14.0 + grow, [0.0; 3], alpha);
-        }
-        c.block(body, 13.0, SMOKE, 0.94);
-        c.frame(body, 13.0, WHITE, 0.1, 1.0);
-        c.clip(body);
-        // Цветной край повторяет скругление карточки: это она же, только видна узкой полоской.
-        let edge = |r: Rect, alpha: f32| {
-            c.clip(r);
-            c.block(body, 13.0, color, alpha);
-            c.unclip();
-        };
-        // Отсвет цвета, который тает от края.
-        for i in 0..12 {
-            edge(Rect { x: body.x + i as f32 * 9.0, w: 9.0, ..body }, 0.11 * (1.0 - i as f32 / 12.0));
-        }
-        edge(Rect { w: BAR, ..body }, 1.0);
-
-        // Содержимое въезжает следом, по очереди: значок, текст, картинка.
+        // Содержимое проступает следом, по очереди: значок, текст, картинка.
         let part = |from: f32| if moving { ease(t, from, 0.42) } else { 1.0 };
-        self.sign(card, t, (body.x + BAR + 30.0, body.y + 39.0), part(0.12), moving);
-        let (left, wide) = Self::column(card);
-        let (come, x) = (part(0.14), body.x + left + (1.0 - part(0.14)) * 26.0);
-        let first = Rect { x, y: body.y + 14.0, w: wide, h: 22.0 };
-        c.text(WHITE, &tr(&card.title), &self.fonts[0], LEADING, first, come);
-        let come = part(0.22);
-        let x = body.x + left + (1.0 - come) * 26.0;
-        c.paragraph(
-            WHITE,
-            &tr(&card.text),
-            &self.fonts[1],
-            Rect { x, y: body.y + 39.0, w: wide, h: TALLEST },
-            0.74 * come,
-        );
+        let sign = (body.x + SIGN.min(w / 2.0), body.y + 42.0);
+        self.sign(card, t, sign, color, part(0.1), moving);
+        c.clip(Rect { w: body.w - 14.0, ..body });
+        let wide = Self::wide(card);
+        let come = part(0.2);
+        let x = body.x + TEXT + (1.0 - come) * 26.0;
+        c.text(ink, &tr(&card.title), &self.fonts[0], LEADING, Rect { x, y: body.y + 18.0, w: wide, h: 22.0 }, come);
+        let come = part(0.28);
+        let x = body.x + TEXT + (1.0 - come) * 26.0;
+        let area = Rect { x, y: body.y + 43.0, w: wide, h: TALLEST };
+        c.paragraph(ink, &tr(&card.text), &self.fonts[1], area, 0.9 * come);
         if let Some(file) = &card.file {
-            let come = part(0.3);
-            let (x, y) = (body.x + WIDTH - THUMB.0 - 14.0 + (1.0 - come) * 30.0, body.y + 13.0);
+            let come = part(0.36);
+            let (x, y) = (body.x + WIDTH - THUMB.0 - 18.0 + (1.0 - come) * 30.0, body.y + 15.0);
             let r = Rect { x, y, w: THUMB.0, h: THUMB.1 };
-            c.block(r, 8.0, WHITE, 0.08 * come);
+            c.block(r, 12.0, ink, 0.1 * come);
             if let Some(picture) = view::picture(file, 0.0, 240) {
                 // Кадр медленно приближается, пока карточка на экране.
                 let zoom = if moving { 1.0 + 0.12 * (t / card.life()).min(1.0) } else { 1.0 };
-                c.picture_in(&picture, r, zoom, 8.0, come)?;
+                c.picture_in(&picture, r, zoom, 12.0, come)?;
+                c.frame(r, 12.0, ink, 0.3 * come, 1.0);
             }
         }
-        // Сколько карточке осталось.
+        // Сколько карточке осталось: такая же дорожка, как у ползунков панели.
         if card.kind != Kind::Busy {
-            let left = (1.0 - t / card.life()).clamp(0.0, 1.0);
-            edge(Rect { x: body.x + BAR, y: body.y + height - 2.5, w: (w - BAR) * left, h: 2.5 }, 0.85);
+            let (line, left) = (w - 2.0 * RADIUS, (1.0 - t / card.life()).clamp(0.0, 1.0));
+            if line > 20.0 {
+                c.fill(body.x + RADIUS, body.y + height - 11.0, line, 3.0, ink, 0.18 * come);
+                c.fill(body.x + RADIUS, body.y + height - 11.0, line * left, 3.0, ink, 0.85 * come);
+            }
         }
         c.unclip();
         c.target.EndDraw(None, None)?;
-        self.swapchain.Present(1, Default::default()).ok()
+
+        let u = self.unit;
+        let mut drops = [[[0.0; 4]; 3]; DROPS];
+        // Значок лежит в своей капле, как кнопки на панели.
+        let half = 20.0 * part(0.05);
+        drops[0] = [[sign.0 * u, sign.1 * u, half * u, half * u], [0.0, 8.0 * u, 0.04, 0.0], [half * u, 0.0, 0.0, 0.0]];
+        // Свет обходит карточку, пока она выкатывается: по кромке пробегает блик.
+        let light = -2.2 + if moving { 2.6 * (1.0 - ease(t, 0.0, 1.1)) } else { 0.0 };
+        self.graphics.draw(&Frame {
+            window: [0.0; 2], // размеры окна и экрана допишет Graphics
+            origin: [self.origin.0 as f32, self.origin.1 as f32],
+            screen: [0.0; 2],
+            unit: u,
+            index: self.index,
+            panel: [(body.x + w / 2.0) * u, (body.y + height / 2.0) * u, w / 2.0 * u, height / 2.0 * u],
+            light: [light.cos(), light.sin()],
+            shown: 1.0,
+            day: self.day,
+            form: [RADIUS, RADIUS / 38.0, 0.0, 0.0],
+            drops,
+        })?;
+        Ok(())
     }
 
     /// Живой значок: у записи пульсирует точка, у сохранения крутится дуга, остальные прочерчиваются.
-    unsafe fn sign(&self, card: &Card, t: f32, (x, y): (f32, f32), part: f32, moving: bool) {
-        let (c, color) = (&self.canvas, card.color());
+    unsafe fn sign(&self, card: &Card, t: f32, (x, y): (f32, f32), color: [f32; 3], part: f32, moving: bool) {
+        let c = &self.graphics.canvas;
         let ring = |r: f32, alpha: f32, width: f32| {
             c.frame(Rect { x: x - r, y: y - r, w: 2.0 * r, h: 2.0 * r }, r, color, alpha, width)
         };
-        let disk = |r: f32, alpha: f32| c.fill(x - r, y - r, 2.0 * r, 2.0 * r, color, alpha);
-        let at = |half: f32| Rect { x: x - half, y: y - half, w: 2.0 * half, h: 2.0 * half };
+        let half = 11.0;
+        let r = Rect { x: x - half, y: y - half, w: 2.0 * half, h: 2.0 * half };
         match card.kind {
             Kind::Record => {
                 let beat = if moving { (t * std::f32::consts::TAU / 1.2).sin() * 0.7 } else { 0.0 };
                 for wave in 0..if moving { 2 } else { 0 } {
                     let k = (t / 1.6 + wave as f32 / 2.0).fract();
-                    ring(8.0 + 14.0 * k, (1.0 - k) * 0.7 * part, 1.6);
+                    ring(8.0 + 12.0 * k, (1.0 - k) * 0.7 * part, 1.6);
                 }
-                disk((8.0 + beat) * part, 1.0);
+                let r = (8.0 + beat) * part;
+                c.fill(x - r, y - r, 2.0 * r, 2.0 * r, color, 1.0);
             }
             Kind::Busy => {
                 let turn = if moving { t * 7.0 } else { 0.0 };
                 let arc: Vec<_> = (0..=24)
                     .map(|i| turn + i as f32 * 0.19)
-                    .map(|a: f32| (x + 13.0 * a.cos(), y + 13.0 * a.sin()))
+                    .map(|a: f32| (x + 11.0 * a.cos(), y + 11.0 * a.sin()))
                     .collect();
-                ring(13.0, 0.2 * part, 2.4);
+                ring(11.0, 0.25 * part, 2.4);
                 c.line(&arc, color, part, 2.4);
             }
             kind => {
-                disk(17.0 * part, 0.16);
                 // Галочка прочерчивается, а от неё расходится кольцо.
                 let k = if moving { ease(t, 0.35, 0.6) } else { 1.0 };
                 ring(17.0 + 9.0 * k, 0.5 * (1.0 - k), 2.0);
-                let (icon, half) = match kind {
-                    Kind::Done => (Icon::Check, 11.0),
-                    Kind::Bad => (Icon::Warning, 11.0),
-                    _ => (Icon::Info, 11.0),
+                let icon = match kind {
+                    Kind::Done => Icon::Check,
+                    Kind::Bad => Icon::Warning,
+                    _ => Icon::Info,
                 };
                 // Беда ещё и вздрагивает.
                 let shake = if kind == Kind::Bad && moving { (t * 42.0).sin() * 3.0 * (-t * 5.0).exp() } else { 0.0 };
-                let r = Rect { x: at(half).x + shake, ..at(half) };
-                icon::draw(c, icon, r, color, 1.0, 2.3, if moving { ease(t, 0.2, 0.5) } else { 1.0 });
+                let r = Rect { x: r.x + shake, ..r };
+                icon::draw(c, icon, r, color, 1.0, 2.4, if moving { ease(t, 0.2, 0.5) } else { 1.0 });
             }
         }
     }
