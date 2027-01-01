@@ -82,10 +82,20 @@ pub static LOOK: LazyLock<Mutex<Look>> = LazyLock::new(|| {
     })
 });
 
+impl Config {
+    /// Экран, выбранный в меню. Окно системы показываем при каждом выборе, иначе другой экран в нём не назвать.
+    fn pick(&mut self, screen: String) {
+        self.screen = if screen == "portal" { engine::ASK.into() } else { screen };
+    }
+}
+
 impl Look {
     /// Что можно снимать: значение для otkat.ini и название.
     fn targets(&self) -> Vec<(String, String)> {
         let mut all = vec![("auto".into(), tr("сам")), ("portal".into(), tr("выбрать в окне системы"))];
+        if engine::monitors(&self.screens).len() > 1 || self.config.screen == engine::ALL {
+            all.push((engine::ALL.into(), tr("все экраны рядом")));
+        }
         let own = |(name, size): &(String, String)| (name.clone(), format!("{name}, {size}"));
         all.extend(self.screens.iter().filter(|(name, _)| !["portal", "region"].contains(&name.as_str())).map(own));
         all
@@ -419,13 +429,18 @@ impl App {
         exit(1);
     }
 
-    fn set(&mut self, new: Config) {
+    fn set(&mut self, mut new: Config) {
+        let asked = new.screen == engine::ASK;
+        if asked {
+            engine::forget();
+            new.screen = "portal".into();
+        }
         // Из-за чего съёмку надо включать заново. Остальное меняется на ходу и повтора не стоит.
         let filmed = |c: &Config| {
             let sound = (c.sound.clone(), c.mic.clone(), c.split);
             (c.seconds, c.fps, c.mbps, c.codec.clone(), c.screen.clone(), c.folder.clone(), sound)
         };
-        let same = filmed(&new) == filmed(&self.config);
+        let same = !asked && filmed(&new) == filmed(&self.config);
         self.config = new;
         words::choose(self.config.language);
         chime::VOLUME.store(self.config.chime, Relaxed);
