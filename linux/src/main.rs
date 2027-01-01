@@ -148,6 +148,7 @@ otkat record    начать или остановить запись
 otkat panel     открыть панель
 otkat settings  открыть файл настроек
 otkat report    собрать отчёт о работе для разработчика
+otkat test      отправить пробный отчёт об ошибке
 otkat quit      выйти
 otkat remove    убрать ярлык, автозапуск и настройки
 
@@ -169,6 +170,12 @@ fn main() {
         }
         "settings" => return settings(&config),
         "report" => return println!("{}", report().display()),
+        "test" => {
+            // Раз команду набрали руками, согласие уже есть.
+            LOOK.lock().unwrap().config = Config { reports: 1, ..config };
+            let sending = report::problem("Проверка связи", "Это не ошибка, а проверка отчётов.");
+            return drop(sending.map(|s| s.join()));
+        }
         "remove" => {
             send("quit");
             return desk::remove();
@@ -200,7 +207,10 @@ fn main() {
     let usual = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |why| {
         log(format!("Сбой: {why}"));
-        report::problem("Сбой", &why.to_string());
+        // Если это главный поток, программа сейчас закончится: даём отчёту уйти.
+        if let Some(sending) = report::problem("Сбой", &why.to_string()) {
+            let _ = sending.join();
+        }
         usual(why);
     }));
     let tray = Tray { config: config.clone(), live: false, recording: false, ready: true, tell: tell.clone() };
@@ -649,7 +659,7 @@ impl App {
     fn note(&self, title: &str, text: &str, bad: bool) {
         log(format!("{title}. {text}"));
         if bad {
-            report::problem(title, text);
+            let _ = report::problem(title, text);
         }
         if self.config.notify || bad {
             let kind = match bad {
@@ -806,5 +816,10 @@ pub fn summary() -> String {
         read(&config::path().to_string_lossy()),
         lines[lines.len().saturating_sub(300)..].join("\n"),
     );
-    text.replace(&*home().to_string_lossy(), "~") // имя пользователя никому не нужно
+    nameless(&text)
+}
+
+/// Домашняя папка выдаёт имя пользователя, а оно никому не нужно.
+pub fn nameless(text: &str) -> String {
+    text.replace(&*home().to_string_lossy(), "~")
 }
