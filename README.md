@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/DanilMikhailov/otkat/releases/latest/download/otkat.exe"><img src="docs/download.svg" height="64" alt="Download for Windows"></a>
+  <a href="https://github.com/DanilMikhailov/otkat/releases/download/linux/otkat-linux.tar.gz"><img src="docs/download-linux.svg" height="64" alt="Download for Linux"></a>
 </p>
 
 <p align="center">
@@ -135,7 +136,7 @@ Every key can be changed. NVIDIA App uses some of the same ones, so change them 
 
 ### On Linux
 
-There is a [Linux version](linux/README.md) too, with the same glass panel, replays, recording, clip trimming and automatic updates. It has no performance overlay yet.
+**Download** [`otkat-linux.tar.gz`](https://github.com/DanilMikhailov/otkat/releases/download/linux/otkat-linux.tar.gz), unpack it and run `otkat`. [Full instructions](linux/README.md) are in Russian. It has the same glass panel, replays, recording, clip trimming and automatic updates, but no performance overlay yet.
 
 ## How it works
 

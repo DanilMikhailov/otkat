@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/DanilMikhailov/otkat/releases/latest/download/otkat.exe"><img src="docs/download.ru.svg" height="64" alt="Скачать для Windows"></a>
+  <a href="https://github.com/DanilMikhailov/otkat/releases/download/linux/otkat-linux.tar.gz"><img src="docs/download-linux.ru.svg" height="64" alt="Скачать для Linux"></a>
 </p>
 
 <p align="center">
@@ -57,8 +58,8 @@ Quick Sync). Повтор и обычная запись берут одни и 
 
 ### Linux
 
-Есть и [версия для Linux](linux/README.md): та же стеклянная панель, повторы, запись, обрезка роликов и обновление. Мониторинга
-в ней пока нет.
+**[Скачать `otkat-linux.tar.gz`](https://github.com/DanilMikhailov/otkat/releases/download/linux/otkat-linux.tar.gz)**, как запустить — в [инструкции](linux/README.md). Там та же стеклянная
+панель, повторы, запись, обрезка роликов и обновление. Мониторинга пока нет.
 
 ## Уведомления и звуки
 
