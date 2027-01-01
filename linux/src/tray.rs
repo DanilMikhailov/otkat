@@ -118,7 +118,7 @@ impl ksni::Tray for Tray {
         let codecs = CODECS.map(|v| (v.to_string(), v.to_uppercase()));
         all.push(self.choice("Видеокодек", codecs.into(), c.codec.clone(), |c, v| c.codec = v));
         let look = LOOK.lock().unwrap().clone();
-        all.push(self.choice("Экран", look.targets(), c.screen.clone(), |c, v| c.screen = v));
+        all.push(self.choice("Экран", look.targets(), c.screen.clone(), Config::pick));
         all.push(self.choice("Звук", look.devices(true), c.sound.clone(), |c, v| c.sound = v));
         all.push(self.choice("Микрофон", look.devices(false), c.mic.clone(), |c, v| c.mic = v));
         all.push(self.flag("Отдельные дорожки", c.split, |c| c.split ^= true));

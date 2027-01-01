@@ -1,7 +1,11 @@
 //! Съёмка. Экран снимает и сжимает видеокартой GPU Screen Recorder — отдельная программа, которая уже умеет Wayland, X11,
 //! AMD, Intel и NVIDIA. Он держит повтор в памяти, а мы даём ему команды сигналами.
 
-use crate::{Event, config::Config, log};
+use crate::{
+    Event,
+    config::{Config, base, home},
+    log, window,
+};
 use std::{
     collections::HashMap,
     env, fs,
@@ -59,6 +63,38 @@ impl Kind {
         let text = out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
         text.lines().filter_map(|l| l.split_once('|')).map(|(a, b)| (a.into(), b.into())).collect()
     }
+}
+
+/// Все экраны в одном видео, слева направо.
+pub const ALL: &str = "all";
+/// Просьба показать окно выбора экрана заново. В otkat.ini превращается в portal.
+pub const ASK: &str = "ask";
+
+/// Забывает экран, выбранный в окне системы: пока он записан, GPU Screen Recorder окно больше не показывает.
+pub fn forget() {
+    let own = home().join(".var/app").join(FLATPAK).join("config");
+    for dir in [base("XDG_CONFIG_HOME", ".config"), own] {
+        let _ = fs::remove_file(dir.join(NAME).join("restore_token"));
+    }
+}
+
+/// Мониторы из списка того, что можно снимать: имя и ширина. Остальное в нём — камеры и окна.
+pub fn monitors(list: &[(String, String)]) -> Vec<(&str, u32)> {
+    let width = |size: &str| size.split_once('x').and_then(|(w, h)| h.parse::<u32>().ok().and(w.parse().ok()));
+    let real = list.iter().filter(|(name, _)| !name.starts_with('/') && !["portal", "region"].contains(&name.as_str()));
+    real.filter_map(|(name, size)| Some((name.as_str(), width(size)?))).collect()
+}
+
+/// Что снимать, чтобы экраны встали в ряд, и ширина всего ряда. `order` — имена слева направо.
+fn beside(mut all: Vec<(&str, u32)>, order: &[String]) -> (String, u32) {
+    all.sort_by_key(|(name, _)| order.iter().position(|o| o == name).unwrap_or(usize::MAX));
+    let mut x = 0;
+    let mut parts = vec![];
+    for (name, w) in all {
+        parts.push(if x == 0 { name.to_string() } else { format!("{name};x={x}") });
+        x += w;
+    }
+    (parts.join("|"), x)
 }
 
 /// Под Wayland экран выбирают в окне системы, под X11 и в игровом режиме Steam Deck снимаем сразу первый экран.
@@ -124,7 +160,21 @@ pub struct Engine {
 impl Engine {
     pub fn start(kind: Kind, c: &Config, file: Option<&Path>, turn: u32, tell: Sender<Event>) -> std::io::Result<Self> {
         fs::create_dir_all(&c.folder)?;
-        let args = args(c, target(&c.screen), file);
+        let args = if c.screen == ALL {
+            let list = kind.list("--list-capture-options");
+            let (row, width) = beside(monitors(&list), &window::order());
+            if row.is_empty() {
+                return Err(std::io::Error::other("Экраны не нашлись."));
+            }
+            let mut c = c.clone();
+            if width > 4096 && c.codec == "h264" {
+                log(format!("Ширина {width}: H264 столько не умеет, беру HEVC"));
+                c.codec = "hevc".into();
+            }
+            args(&c, &row, file)
+        } else {
+            args(c, target(&c.screen), file)
+        };
         log(format!("Запускаю {kind:?}: {}", args.join(" ")));
         let mut command = kind.command(Some(&c.folder));
         command.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -289,6 +339,16 @@ mod tests {
         c.sound.clear();
         c.mic.clear();
         assert!(!args(&c, "screen", None).contains(&"-a".to_string()));
+    }
+
+    #[test]
+    fn screens_stand_side_by_side() {
+        let list = [("HDMI-A-1", "1920x1080"), ("DP-1", "2560x1440"), ("/dev/video0", "640x480"), ("region", "")];
+        let list = list.map(|(a, b)| (a.to_string(), b.to_string()));
+        let order = ["DP-1".to_string(), "HDMI-A-1".to_string()];
+        assert_eq!(beside(monitors(&list), &order), ("DP-1|HDMI-A-1;x=2560".into(), 4480));
+        assert_eq!(beside(monitors(&list), &[]), ("HDMI-A-1|DP-1;x=1920".into(), 4480));
+        assert_eq!(beside(monitors(&list[..1]), &order), ("HDMI-A-1".into(), 1920));
     }
 
     #[test]

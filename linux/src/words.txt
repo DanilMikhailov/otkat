@@ -66,3 +66,5 @@
 Так это выглядит.|This is how it looks.|So sieht es aus.|Así se ve.|Voilà à quoi cela ressemble.|效果如下。
 Сбой|Failure|Absturz|Fallo|Panne|故障
 Готово для чата|Ready for chat|Fertig für den Chat|Listo para el chat|Prêt pour le chat|可以分享了
+все экраны рядом|all screens side by side|alle Bildschirme nebeneinander|todas las pantallas juntas|tous les écrans côte à côte|所有屏幕并排
+Экраны не нашлись.|No screens were found.|Keine Bildschirme gefunden.|No se encontraron pantallas.|Aucun écran trouvé.|未找到屏幕。

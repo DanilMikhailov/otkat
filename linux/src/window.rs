@@ -247,6 +247,15 @@ fn screens(x: &RustConnection, root: u32) -> Any<Vec<Screen>> {
     Ok(all)
 }
 
+/// Имена экранов слева направо.
+pub fn order() -> Vec<String> {
+    let all =
+        x11rb::connect(None).map_err(Into::into).and_then(|(x, number)| screens(&x, x.setup().roots[number].root));
+    let mut all = all.unwrap_or_default();
+    all.sort_by_key(|s| (s.x, s.y));
+    all.into_iter().map(|s| s.name).collect()
+}
+
 /// Кусок экрана под окном. Что за краем, повторяет крайние точки.
 fn crop(
     x: &RustConnection,
