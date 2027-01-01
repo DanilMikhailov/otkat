@@ -6,6 +6,7 @@ use crate::{
     clips::{self, Clip, Edit},
     config::{CODECS, Config},
     desk,
+    engine::ASK,
     glass::{Drop, Slab},
     icon::{self, Icon},
     log, report,
@@ -391,7 +392,7 @@ impl Panel {
 
     fn screens(&self) -> Vec<Row> {
         let one = |(id, name): (String, String)| {
-            row(name, Kind::Switch(self.look.config.screen == id, self.set(|c| c.screen = id)))
+            row(name, Kind::Switch(self.look.config.screen == id, self.set(|c| c.pick(id))))
         };
         self.look.targets().into_iter().map(one).collect()
     }
@@ -812,11 +813,12 @@ impl Panel {
         }
         match what {
             Do::Send(event) => {
-                let away = matches!(
+                let mut away = matches!(
                     event,
                     Event::Folder | Event::Settings | Event::Report | Event::Reveal(_) | Event::Quit | Event::Restart
                 );
                 if let Event::Set(config) = &event {
+                    away = config.screen == ASK; // панель закрыла бы собой окно системы
                     self.look.config = (**config).clone(); // видно сразу, не дожидаясь ответа
                 }
                 let _ = self.tell.send(event);
